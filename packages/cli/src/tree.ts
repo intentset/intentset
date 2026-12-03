@@ -27,6 +27,9 @@ export const TEXT_EXTENSIONS = [
   ".md",
   ".yaml",
   ".yml",
+  // Python sources and the pyproject.toml that says where its packages are (the Python reader).
+  ".py",
+  ".toml",
 ];
 
 /** The largest file read into the tree; Core §3 bounds what a tool reads, and a record has the same limit. */

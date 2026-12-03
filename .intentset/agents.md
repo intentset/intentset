@@ -97,7 +97,7 @@ pnpm exec intentset review --base main
 
 Fix every error. Resolve each slice `review` lists under "Code changed, records unchanged", by updating its records
 or with the trailer. A repository's profile may turn on rule sets of its stack, and each error the check reports
-carries its code and what to do. The architecture check needs TypeScript 7; on an earlier TypeScript, run the toolchain as
+carries its code and what to do. The check reads TypeScript, JavaScript and Python. The architecture check needs TypeScript 7; on an earlier TypeScript, run the toolchain as
 `pnpm dlx --package=@intentset/cli --package=typescript@7 intentset ...`.
 
 ## Record format
@@ -150,7 +150,8 @@ Success: what happens. Failure: what is rejected, and what is left unchanged.
 ```
 
 A slice record says which code delivers behaviors. Modeling code that already exists starts with one, written from
-the code as it is: `claims` are the paths it owns, `entrypoints` the files other code may import, and
+the code as it is: `claims` are the paths it owns, `entrypoints` the files other code may import (an `index.ts`, a Python
+package's `__init__.py`, whatever the language's public file is), and
 `delivery: built` says the code exists. All six keys under `slice` are required. Write `layers: {}` where the
 code has no layers and `usesResources: []` where it uses no shared resource, and say so in Responsibility; never
 invent a layer the code does not have, since a reviewer reads it as the design. A layer's name is one the

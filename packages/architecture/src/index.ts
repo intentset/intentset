@@ -73,12 +73,20 @@ export {
   type TakenName,
 } from "./extract.ts";
 export type { Finding, SubjectEdge, Taken } from "./finding.ts";
-export { buildImportGraph, type ImportEdge, type ImportGraph, takenBy, type UnresolvedImport } from "./imports.ts";
+export {
+  buildImportGraph,
+  packageOfEdge,
+  type ImportEdge,
+  type ImportGraph,
+  takenBy,
+  type UnresolvedImport,
+} from "./imports.ts";
 export { type Definition, NameIndex, type Origin } from "./names.ts";
 export {
   type LoadedConfig,
   loadConfig,
   NEXTJS_PROFILE,
+  PYTHON_PROFILE,
   PROFILE_KEYS,
   PROFILE_PATH,
   REPOSITORY_KEYS,
@@ -111,6 +119,8 @@ export {
   regionLabel,
   type SliceInfo,
 } from "./regions.ts";
+export { type PythonImport, type PythonScan, pythonLines, pythonReader, pythonRoots, scanPython } from "./python.ts";
 export { READERS, type Reader, type ReaderNote, type Reading, typescriptReader } from "./reader.ts";
+export { readToml, type TomlResult, type TomlTable, type TomlValue, tomlAt } from "./toml.ts";
 export { type Resolution, Resolver, type Via } from "./resolve.ts";
 export { matchAlias, stripJsonComments, type TsConfig, TsConfigs } from "./tsconfig.ts";

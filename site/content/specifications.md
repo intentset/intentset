@@ -5,14 +5,14 @@ markset: true
 # The specifications
 
 {.lead}
-Eight documents define what Intentset records and checks. Start with Core. Add the others when you want what each one gives you.
+Nine documents define what Intentset records and checks. Start with Core. Add the others when you want what each one gives you.
 
 ## The model, and the code around it
 
 :::card
 ### {{spec.core.title}}
 
-**Start here.** Core defines the records: what your repository says about the product, from why it is changing down to each behavior and rule, and how those records link to the tests that check them and the help that explains them. It stands on its own: you can adopt it without the other seven.
+**Start here.** Core defines the records: what your repository says about the product, from why it is changing down to each behavior and rule, and how those records link to the tests that check them and the help that explains them. It stands on its own: you can adopt it without the other eight.
 
 [[Read Core](core/)]{.button}
 :::
@@ -51,6 +51,14 @@ Eight documents define what Intentset records and checks. Start with Core. Add t
 **For a Next.js application.** Four rules on top of the portable ones: code marked for the browser never imports server-only code, route files and middleware wire slices and reach no database themselves, and the packages you list as reaching outside are imported only on the server.
 
 [[Read the Next.js profile](profile-typescript-nextjs/)]{.button}
+:::
+
+:::card
+### {{spec.profile-python.title}}
+
+**For a Python codebase.** The same architecture rules, read from your `import` statements and `pyproject.toml` without running any of your code. The page lists what the reader follows and what it reports as not checked, such as a module imported by name at run time.
+
+[[Read the Python reader and profile](profile-python/)]{.button}
 :::
 
 ## Getting the records to people and other tools

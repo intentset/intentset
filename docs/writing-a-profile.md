@@ -63,6 +63,20 @@ client code when it opens with `"use client"` or client code imports it, and ser
 `server-only` or sits under a `server/` folder or is named `*.server.ts`. A file that says neither is not judged,
 and the check says how many were not.
 
+## A Python codebase
+
+Extend the Python profile and say which packages reach outside:
+
+```yaml
+id: acme/billing/1
+extends: intentset/python/1
+outsidePackages: ["sqlalchemy/**", "requests/**"]
+```
+
+Its layers are `api`, `services`, `domain` and `adapters`, in the `src` layout, and a slice's entrypoint is usually its
+package's `__init__.py`. The check reads your `import` statements and `pyproject.toml` and runs none of your code.
+What it cannot follow, such as `importlib.import_module(name)`, it reports as not checked.
+
 ## Which file a key belongs in
 
 A profile says what is true of a stack, so several repositories could share it. What is true of one repository goes

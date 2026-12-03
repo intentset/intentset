@@ -52,7 +52,7 @@
  */
 import { isAreaSchema } from "./areas.ts";
 import { type Finding, finding, listSome } from "./finding.ts";
-import { type ImportEdge, takenBy } from "./imports.ts";
+import { type ImportEdge, packageOfEdge, takenBy } from "./imports.ts";
 import type { ArchitectureConfig } from "./config.ts";
 import { fileLayer, inSeam, isPure, knownLayer, layerAllows, layerOf, runs } from "./layers.ts";
 import { NameIndex } from "./names.ts";
@@ -95,7 +95,9 @@ function through(edge: ImportEdge): string {
     ? "a relative path"
     : edge.via === "workspace"
       ? "a package path"
-      : `the ${edge.via === "baseUrl" ? "baseUrl" : "alias"} "${edge.specifier}"`;
+      : edge.via === "absolute"
+        ? `the module path "${edge.specifier}"`
+        : `the ${edge.via === "baseUrl" ? "baseUrl" : "alias"} "${edge.specifier}"`;
 }
 
 /** A slice's entrypoints with those in the importer's own package first, since that is the surface it should use. */
@@ -149,7 +151,9 @@ export function checkBoundaries(
   let crossSliceEdges = 0;
   const sliceOf = (region: Region): SliceInfo | undefined =>
     region.kind === "slice" ? model.sliceById.get(region.owner as string) : undefined;
-  const isScreen = (path: string) => matchPattern(config.screensGlob, path);
+  // The rules only one language has run where the tree's reader owns them (profile contract §6).
+  const owns = (code: string) => model.reader.rules.has(code);
+  const isScreen = (path: string) => owns("TS003") && matchPattern(config.screensGlob, path);
 
   // VSA §9: from outside the declared scope, only an import past a slice's public contract surfaces into the scope is
   // reported, and as a warning. The exemptions are those that hold inside the scope.
@@ -316,7 +320,7 @@ export function checkBoundaries(
     const source = sliceOf(regionFrom);
     const artifact = source?.id ?? null;
 
-    if (source?.meta.entrypoints.includes(from) && edge.wildcardExport) {
+    if (owns("TS001") && source?.meta.entrypoints.includes(from) && edge.wildcardExport) {
       findings.push(
         finding({
           code: "TS001",
@@ -333,7 +337,7 @@ export function checkBoundaries(
     }
 
     if (edge.to === null) {
-      const specifier = edge.specifier.replace(/^node:/, "");
+      const specifier = packageOfEdge(edge);
       if (amplify && source !== undefined && !model.underBackend(from) && matchAny(config.backendSdks, specifier)) {
         if (isPure(source, from, config)) {
           findings.push(
@@ -525,7 +529,7 @@ export function checkBoundaries(
             ...subject,
           }),
         );
-        if (edge.wildcardAlias && (edge.via === "alias" || edge.via === "workspace")) {
+        if (owns("TS006") && edge.wildcardAlias && (edge.via === "alias" || edge.via === "workspace")) {
           findings.push(
             finding({
               code: "TS006",
@@ -540,7 +544,7 @@ export function checkBoundaries(
         }
         continue;
       }
-      if (source !== undefined && (edge.via === "relative" || edge.via === "baseUrl")) {
+      if (owns("TS002") && source !== undefined && (edge.via === "relative" || edge.via === "baseUrl")) {
         const alias = reading.aliasFor(from, to);
         if (alias !== null) {
           findings.push(
@@ -675,6 +679,7 @@ function noJsxLayers(config: ArchitectureConfig): string[] {
  */
 export function checkJsx(model: Model, jsx: ReadonlyMap<string, number>): Finding[] {
   const findings: Finding[] = [];
+  if (!model.reader.rules.has("TS008")) return findings;
   const judged = noJsxLayers(model.config);
   const rendering = renderingLayer(model.config);
   for (const path of [...jsx.keys()].sort(compareStrings)) {

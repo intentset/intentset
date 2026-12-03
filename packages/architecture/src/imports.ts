@@ -27,6 +27,16 @@ export interface ImportEdge {
   wildcardAlias: boolean;
   /** The names it takes from the target (`RawImport.names`). */
   names: TakenName[];
+  /**
+   * For a package outside the tree, the package as a path a pattern matches, where the language does not write it as
+   * one: `sqlalchemy/orm` for Python's `sqlalchemy.orm`. Absent where the specifier is already that path.
+   */
+  packagePath?: string;
+}
+
+/** The package an edge to outside the tree names, as `backendSdks`, `outsidePackages` and `forbiddenPackages` match it. */
+export function packageOfEdge(edge: ImportEdge): string {
+  return edge.packagePath ?? edge.specifier.replace(/^node:/, "");
 }
 
 export interface UnresolvedImport {
@@ -34,6 +44,10 @@ export interface UnresolvedImport {
   line: number | null;
   specifier: string | null;
   message: string;
+  /** The reader's code for this, where it is not the code of a reference it could not follow. */
+  code?: string;
+  /** What to do about it, with `code`. */
+  remediation?: string;
 }
 
 export interface ImportGraph {

@@ -19,7 +19,8 @@ import { basename, dirname, joinPath } from "./paths.ts";
 import { compareStrings } from "./patterns.ts";
 import { matchAlias, TsConfigs } from "./tsconfig.ts";
 
-export type Via = "relative" | "alias" | "baseUrl" | "workspace" | "package";
+/** How a reference reached its target. `absolute` is a module path from a source root, as Python writes one. */
+export type Via = "relative" | "alias" | "baseUrl" | "workspace" | "package" | "absolute";
 
 export interface Resolution {
   /** Repository path of the target, or null for an external package or a problem. */
