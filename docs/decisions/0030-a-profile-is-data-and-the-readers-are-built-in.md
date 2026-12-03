@@ -3,7 +3,8 @@
 **Status:** accepted, 2026-11-27 (issue #158). Proposed 2026-11-27. The eighteen decisions under "Decided" were made
 by the maintainers the same day. The contract it describes is `spec/profile-contract.md`, which arrived with its cases
 and its implementation. TS007 was renamed VSA016 the same day, which moved the specifications to `0.4` and the export
-to 0.8; the Next.js profile and the Python reader are the steps still to come.
+to 0.8. The Next.js profile landed on 2026-12-02, and the Python reader, the first written without its language's
+compiler, followed for review.
 
 ## Context
 

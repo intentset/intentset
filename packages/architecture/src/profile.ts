@@ -32,6 +32,9 @@ export const PROFILE_PATH = ".intentset/profile.yaml";
 /** The plain TypeScript profile: the layers, their matrix and the layout, and no stack's rules. */
 export const TYPESCRIPT_PROFILE = "intentset/typescript/1";
 
+/** The plain Python profile: four conventional layers, the `src` layout, and no stack's rules. */
+export const PYTHON_PROFILE = "intentset/python/1";
+
 /** The TypeScript profile for Next.js: the plain one with the `nextjs` rule set and the application router's layout. */
 export const NEXTJS_PROFILE = "intentset/typescript-nextjs/1";
 
@@ -69,6 +72,30 @@ composition: ["src/app/**"]
 ignore: ["**/node_modules/**", "**/dist/**", ".git/**"]
 tests: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"]
 screensGlob: "**/ui/screens/**"
+`,
+  [PYTHON_PROFILE]: `id: ${PYTHON_PROFILE}
+language: python
+layers: [api, services, domain, adapters]
+roles:
+  seam: adapters
+  pure: [domain]
+layerMatrix:
+  api: [api, services, domain]
+  services: [services, domain, adapters]
+  domain: [domain]
+  adapters: [adapters, domain]
+layerFolders:
+  api: [api]
+  services: [services]
+  domain: [domain]
+  adapters: [adapters]
+ruleSets: []
+sourceRoots: ["src/**"]
+shared: ["src/*/shared/**"]
+infrastructure: ["src/*/infrastructure/**"]
+composition: ["src/*/__init__.py", "src/*/__main__.py", "src/*/main.py", "src/*/app.py"]
+ignore: ["**/__pycache__/**", "**/.venv/**", "**/venv/**", "**/build/**", "**/dist/**", "**/node_modules/**", ".git/**"]
+tests: ["tests/**", "**/tests/**", "**/test_*.py", "**/*_test.py", "**/conftest.py"]
 `,
   [NEXTJS_PROFILE]: `id: ${NEXTJS_PROFILE}
 extends: ${TYPESCRIPT_PROFILE}
@@ -440,6 +467,10 @@ function readRoles(value: unknown): LayerRoles | string {
 const NO_READER = (language: string): Reader => ({
   language,
   unresolved: { code: "CFG001", remediation: "" },
+  manifest: "package.json",
+  entrypointHint: "(VSA002)",
+  rules: new Set(),
+  reviewRequired: [],
   isSource: () => false,
   read: () => ({
     graph: () => ({ edges: [], unresolved: [], exports: new Map(), jsx: new Map(), directives: new Map() }),

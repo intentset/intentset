@@ -85,7 +85,7 @@ export interface Model {
   /** The slice a test file belongs to, by claim pattern, or null. */
   testOwner(path: string): string | null;
   /**
-   * A file's package (VSA §3): the nearest ancestor directory holding a package.json in the tree, or the
+   * A file's package (VSA §3): the nearest ancestor directory holding its language's manifest in the tree, or the
    * repository root, "", when there is none.
    */
   packageOf(path: string): string;
@@ -203,7 +203,7 @@ export function buildModel(
     const cached = packages.get(directory);
     if (cached !== undefined) return cached;
     const found =
-      ancestors(directory).find((dir) => files.has(dir === "" ? "package.json" : `${dir}/package.json`)) ?? "";
+      ancestors(directory).find((dir) => files.has(dir === "" ? reader.manifest : `${dir}/${reader.manifest}`)) ?? "";
     packages.set(directory, found);
     return found;
   };

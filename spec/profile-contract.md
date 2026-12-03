@@ -2,7 +2,7 @@
 title: Intentset Profile Contract v0.1
 id: intentset/profile-contract/0.1
 status: draft
-revision: 2026-11-27
+revision: 2026-12-02
 implementation: 0.18.0
 ---
 
@@ -117,7 +117,9 @@ The rules only one language has belong to its reader and run whenever that reade
 
 A profile whose language a checker has no reader for is an error that names the languages the checker reads, and it stops the check as any error in the file does (§2): nothing else is checked, and no pass is reported.
 
-This version names one language: `typescript`, which covers TypeScript and JavaScript.
+A reader also says what its language needs the portable rules to know: which file marks a package's directory (VSA §3), `package.json` or `pyproject.toml`; and, for a reference to a package outside the tree, the package as a path a pattern matches, where the language writes it another way (`sqlalchemy/orm` for Python's `sqlalchemy.orm`). How a reference reached its target is one of `relative`, `alias`, `baseUrl`, `workspace`, `package` and `absolute`, the last a module path from a source root.
+
+This version names two languages: `typescript`, which covers TypeScript and JavaScript, and `python` ([Python reader](profile-python-0.4.md)), whose reader owns PY001 and none of the `typescript` rules.
 
 ## 7. Codes
 
@@ -131,6 +133,7 @@ Each specification owns the prefixes of the codes it defines, and a prefix belon
 | `VSA`, `REG` | Traceable VSA |
 | `PUB` | The publication profile |
 | `TS` | The `typescript` reader |
+| `PY` | The `python` reader |
 | `AMP` | The `amplify` rule set |
 | `NEXT` | The `nextjs` rule set |
 
@@ -138,12 +141,13 @@ A new reader or rule set takes a prefix no row holds, and adds its row here in t
 
 ## 8. Shipped profiles
 
-A checker ships profiles under `intentset/`, each complete when shipped. **A shipped profile's version is its own**: a whole number that moves only when the profile changes what it checks or how a tree must be laid out, and never because `intentset.spec` moved (ADR 0031). A repository's profile file names one in `extends`, so a move of the specifications leaves that file as written. The document that specifies a profile has an `id` of its own, which carries the specifications' version as every specification's does; the two are different identifiers. This version names three:
+A checker ships profiles under `intentset/`, each complete when shipped. **A shipped profile's version is its own**: a whole number that moves only when the profile changes what it checks or how a tree must be laid out, and never because `intentset.spec` moved (ADR 0031). A repository's profile file names one in `extends`, so a move of the specifications leaves that file as written. The document that specifies a profile has an `id` of its own, which carries the specifications' version as every specification's does; the two are different identifiers. This version names four:
 
 | ID | What it is |
 |---|---|
 | `intentset/typescript/1` | The plain TypeScript profile: the five layers of the reference layout, their matrix, the layout and the package policy, with no rule set and no outside package listed |
 | `intentset/typescript-nextjs/1` | The [Next.js profile](profile-typescript-nextjs-0.4.md): the plain TypeScript profile with the `nextjs` rule set, the application router as composition, the middleware files, a starting list of outside packages and the default `serverOnly` patterns |
+| `intentset/python/1` | The [plain Python profile](profile-python-0.4.md): four layers (`api`, `services`, `domain`, `adapters`), the `src` layout, no rule set and no package listed |
 | `intentset/typescript-amplify-gen2/1` | The reference profile: the plain TypeScript profile with the `amplify` rule set, the backend root `amplify/**` and the Amplify and AWS SDKs as `backendSdks` |
 
 The reference profile applies to a repository with no profile file, so a repository that had none is checked exactly as before this contract.

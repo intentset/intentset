@@ -120,6 +120,9 @@ export const REVIEW_REQUIRED = [
   "TS005 runtime resolver and type-checker agree on aliases: bundler configuration is not read",
 ];
 
+/** The review assertions every language has: `REVIEW_REQUIRED` without those a reader owns. */
+const PORTABLE_REVIEW_REQUIRED = REVIEW_REQUIRED.filter((line) => line.startsWith("VSA"));
+
 function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -239,7 +242,11 @@ export function checkArchitecture(
     baselined: baseline.baselined,
     baselineStale: baseline.stale.length,
     unresolved: [...new Set(unresolved)].sort(compareStrings),
-    reviewRequired: [...REVIEW_REQUIRED, ...(config.areas.length > 0 ? AREA_REVIEW_REQUIRED : [])],
+    reviewRequired: [
+      ...PORTABLE_REVIEW_REQUIRED,
+      ...reader.reviewRequired,
+      ...(config.areas.length > 0 ? AREA_REVIEW_REQUIRED : []),
+    ],
   };
   const ownership: OwnershipEntry[] = [];
   for (const path of model.files.keys()) {

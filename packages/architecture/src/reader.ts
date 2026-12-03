@@ -13,6 +13,7 @@ import type { ArchitectureConfig } from "./config.ts";
 import { extractImports } from "./extract.ts";
 import { buildImportGraph, type ImportGraph } from "./imports.ts";
 import { isCode } from "./paths.ts";
+import { pythonReader } from "./python.ts";
 import { Resolver } from "./resolve.ts";
 
 /** Something a reader could not do with a file that configures resolution, such as a manifest that does not parse. */
@@ -38,10 +39,24 @@ export interface Reader {
   language: string;
   /** How the check reports a reference this reader could not follow: its language's code and what to do. */
   unresolved: { code: string; remediation: string };
+  /** The file that marks a package's directory in its language (VSA §3): `package.json`, `pyproject.toml`. */
+  manifest: string;
+  /** What a slice's entrypoint usually is, for the remediation of an entrypoint that is not one file (VSA002). */
+  entrypointHint: string;
+  /**
+   * The rules only this language has that the boundary check runs for it, by code (profile contract §6). A rule
+   * whose code is not here does not run under this reader, and what it would have judged falls to the portable rule.
+   */
+  rules: ReadonlySet<string>;
+  /** The review assertions only this language has, as the check lists what it leaves to a reviewer. */
+  reviewRequired: readonly string[];
   /** A file whose imports this reader reads. */
   isSource(path: string): boolean;
   /** Read a tree, already filtered of ignored paths. */
-  read(files: ReadonlyMap<string, string>, config: Pick<ArchitectureConfig, "conditions">): Reading;
+  read(
+    files: ReadonlyMap<string, string>,
+    config: Pick<ArchitectureConfig, "conditions"> & Partial<Pick<ArchitectureConfig, "sourceRoots">>,
+  ): Reading;
 }
 
 /** TypeScript and JavaScript, read with the TypeScript compiler's scanner and resolved from tsconfig and manifests. */
@@ -52,6 +67,10 @@ export const typescriptReader: Reader = {
     remediation:
       "Use a literal specifier that resolves to a file in the repository or to a package, so the boundary can be checked (TS004).",
   },
+  manifest: "package.json",
+  entrypointHint: "such as its index.ts (VSA002, TS001)",
+  rules: new Set(["TS001", "TS002", "TS003", "TS006", "TS008"]),
+  reviewRequired: ["TS005 runtime resolver and type-checker agree on aliases: bundler configuration is not read"],
   isSource: isCode,
   read(files, config) {
     let opened: Resolver | null = null;
@@ -78,4 +97,4 @@ export const typescriptReader: Reader = {
 };
 
 /** The readers this release ships, by language. */
-export const READERS: readonly Reader[] = [typescriptReader];
+export const READERS: readonly Reader[] = [typescriptReader, pythonReader];

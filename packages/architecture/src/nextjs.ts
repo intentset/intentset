@@ -17,7 +17,7 @@
  * layer. NEXT003 reports what VSA015 cannot see, a seam file that is client code, and never the same import twice.
  */
 import { type Finding, finding } from "./finding.ts";
-import { type ImportEdge, type ImportGraph, takenBy } from "./imports.ts";
+import { type ImportEdge, type ImportGraph, packageOfEdge, takenBy } from "./imports.ts";
 import { inSeam, isPure } from "./layers.ts";
 import { compareStrings, matchAny } from "./patterns.ts";
 import type { Model } from "./regions.ts";
@@ -42,8 +42,7 @@ export function checkNextjs(model: Model, imports: ImportGraph): { findings: Fin
     model.reader.isSource(path) && model.inScope(path) && !model.isTest(path) && !model.underBackend(path);
   const says = (path: string, directive: string) => (imports.directives.get(path) ?? []).includes(directive);
   const isMiddleware = (path: string) => matchAny(config.middlewareFiles, path);
-  const outside = (edge: ImportEdge) =>
-    edge.to === null && matchAny(config.outsidePackages, edge.specifier.replace(/^node:/, ""));
+  const outside = (edge: ImportEdge) => edge.to === null && matchAny(config.outsidePackages, packageOfEdge(edge));
 
   const from = new Map<string, ImportEdge[]>();
   for (const edge of imports.edges) {

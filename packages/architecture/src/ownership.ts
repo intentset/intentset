@@ -103,8 +103,7 @@ export function checkOwnership(model: Model, graph: Graph, level: Level): Findin
             path: slice.path,
             field,
             message: `${slice.id} declares the entrypoint "${entrypoint}", which is not one repository-relative file path.`,
-            remediation:
-              "Name the file that is the slice's public contract surface in its package, such as its index.ts (VSA002, TS001).",
+            remediation: `Name the file that is the slice's public contract surface in its package, ${model.reader.entrypointHint}.`,
           }),
         );
         return;

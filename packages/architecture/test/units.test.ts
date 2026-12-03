@@ -52,6 +52,12 @@ import {
   shippedProfile,
   TYPESCRIPT_PROFILE,
   NEXTJS_PROFILE,
+  PYTHON_PROFILE,
+  pythonReader,
+  pythonRoots,
+  readToml,
+  scanPython,
+  tomlAt,
 } from "../src/index.ts";
 import { finding } from "../src/finding.ts";
 import { TypeScriptMissingError, typescriptVersion } from "../src/typescript.ts";
@@ -1537,7 +1543,7 @@ describe("readers (ADR 0030)", () => {
   test("the TypeScript reader says which files are source, what each imports and where it resolves", () => {
     assert.deepEqual(
       READERS.map((reader) => reader.language),
-      ["typescript"],
+      ["typescript", "python"],
     );
     assert.equal(typescriptReader.isSource("src/a.ts"), true);
     assert.equal(typescriptReader.isSource("src/c.py"), false);
@@ -1589,7 +1595,7 @@ describe("BEH-ARCH-PROFILE: profiles (profile contract, ADR 0030)", () => {
   });
 
   test("the reference profile, read from its profile file, is the configuration the check always had", () => {
-    assert.deepEqual(SHIPPED_PROFILES, [TYPESCRIPT_PROFILE, REFERENCE_PROFILE, NEXTJS_PROFILE].sort());
+    assert.deepEqual(SHIPPED_PROFILES, [TYPESCRIPT_PROFILE, REFERENCE_PROFILE, NEXTJS_PROFILE, PYTHON_PROFILE].sort());
     assert.deepEqual(shippedProfile(REFERENCE_PROFILE), DEFAULT_ARCHITECTURE_CONFIG);
     assert.deepEqual(resolveConfig(), DEFAULT_ARCHITECTURE_CONFIG);
     assert.equal(shippedProfile("intentset/none/0.4"), null);
@@ -1663,21 +1669,21 @@ describe("BEH-ARCH-PROFILE: profiles (profile contract, ADR 0030)", () => {
 
   test("a language with no reader is an error that names the languages read, and nothing is passed", () => {
     const profile =
-      "id: acme/api/1\nlanguage: python\nlayers: [handlers, domain]\nlayerMatrix:\n  handlers: [handlers, domain]\n  domain: [domain]\n";
+      "id: acme/api/1\nlanguage: ruby\nlayers: [handlers, domain]\nlayerMatrix:\n  handlers: [handlers, domain]\n  domain: [domain]\n";
     const read = readProfile(profile);
     assert.equal(read.config, null);
-    assert.match(read.diagnostics[0].message, /language is python, which this release does not read/);
-    assert.match(read.diagnostics[0].remediation, /This release reads typescript/);
+    assert.match(read.diagnostics[0].message, /language is ruby, which this release does not read/);
+    assert.match(read.diagnostics[0].remediation, /This release reads typescript, python/);
 
     // A caller that hands the language in is refused with the same error, and the check stops on it the same way.
-    const loaded = loadConfig(new Map(), { language: "python" });
+    const loaded = loadConfig(new Map(), { language: "ruby" });
     assert.equal(loaded.read, false);
     assert.equal(loaded.profileFailed, true);
     const result = checkArchitecture(
       graphOf({}),
       EMPTY_REGISTRIES,
       { files: new Map([["src/a.ts", 'import { gone } from "./gone";\n']]) },
-      { config: { language: "python" } },
+      { config: { language: "ruby" } },
     );
     assert.deepEqual(
       result.diagnostics.map((d) => `${d.code} ${d.path} ${d.field}: ${d.message}`),
@@ -1929,5 +1935,232 @@ describe("BEH-ARCH-NEXTJS: the Next.js profile and its rule set", () => {
       ),
       ["NEXT003 src/shared/total.ts:1"],
     );
+  });
+});
+
+describe("BEH-ARCH-PYTHON: the Python reader", () => {
+  const imports = (text: string) =>
+    scanPython(text).imports.map(
+      (item) =>
+        `${item.line}: ${".".repeat(item.level)}${item.module}${
+          item.names === null
+            ? item.alias === ""
+              ? ""
+              : ` as ${item.alias}`
+            : item.names === "*"
+              ? " *"
+              : ` ${item.names.map((n) => (n.as === n.name ? n.name : `${n.name} as ${n.as}`)).join(",")}`
+        }${item.typeOnly ? " [type]" : ""}${item.moduleLevel ? "" : " [local]"}`,
+    );
+
+  test("every import form is read, with its line, and nothing inside a string or a comment is", () => {
+    assert.deepEqual(
+      imports(
+        [
+          '"""Docstring: import fake1"""',
+          "import a.b.c, d as e",
+          "from . import x",
+          "from ..pkg import y as z, w",
+          "from m import (",
+          "    one,  # a comment",
+          "    two as deux,",
+          ")",
+          "from n \\",
+          "    import three",
+          "from o import *",
+          "# import fake2",
+          "s = \"import fake3\"; t = 'from fake4 import x'",
+          "r = rb'import fake5\\''",
+          'f = f"{value!r} import fake6 {d["key"]} {\'from fake7 import q\'}"',
+          "g = f'''",
+          "import fake8 {x}",
+          "'''",
+          "import last",
+        ].join("\n"),
+      ),
+      [
+        "2: a.b.c",
+        "2: d as e",
+        "3: . x",
+        "4: ..pkg y as z,w",
+        "5: m one,two as deux",
+        "9: n three",
+        "11: o *",
+        "19: last",
+      ],
+    );
+  });
+
+  test("blocks say what an import is: type-only under TYPE_CHECKING, local in a function or class, and neither after the block ends", () => {
+    assert.deepEqual(
+      imports(
+        [
+          "import typing",
+          "if typing.TYPE_CHECKING:",
+          "    import t1",
+          "else:",
+          "    import t2",
+          "if TYPE_CHECKING: import t3; import t4",
+          "if not TYPE_CHECKING:",
+          "    import t5",
+          "try:",
+          "    import fast",
+          "except ImportError:",
+          "    import slow as fast",
+          "def f(a: int = 1) -> dict[str, int]:",
+          "    import inner",
+          "    if TYPE_CHECKING:",
+          "\timport deep",
+          "class C:",
+          "    import in_class",
+          "async def g(): import one_line",
+          "import after",
+        ].join("\n"),
+      ),
+      [
+        "1: typing",
+        "3: t1 [type]",
+        "5: t2",
+        "6: t3 [type]",
+        "6: t4 [type]",
+        "8: t5",
+        "10: fast",
+        "12: slow as fast",
+        "14: inner [local]",
+        "16: deep [type] [local]",
+        "18: in_class [local]",
+        "19: one_line [local]",
+        "20: after",
+      ],
+    );
+  });
+
+  test("a module's names are what it defines at module level, and a computed __all__ or a module __getattr__ makes a star import unlistable", () => {
+    const scan = scanPython(
+      [
+        "A = 1",
+        "b: int = 2",
+        "c, d = 3, 4",
+        "def f(): local = 1",
+        "class K: inside = 1",
+        "async def g(): pass",
+        "x.y = 5",
+        "if A: e = 6",
+        '__all__ = ["A", "f"]',
+      ].join("\n"),
+    );
+    assert.deepEqual(scan.declared, ["A", "K", "b", "c", "d", "e", "f", "g"]);
+    assert.equal(scan.opaque, false);
+    assert.equal(scanPython("__all__ = [n for n in dir()]\n").opaque, true);
+    assert.equal(scanPython('__all__ = ["a"]\n__all__ += other.__all__\n').opaque, true);
+    assert.equal(scanPython("def __getattr__(name): ...\n").opaque, true);
+  });
+
+  test("a dynamic import is found wherever it is called, and a statement that starts as an import and is not one is a problem", () => {
+    const scan = scanPython(
+      [
+        "m = importlib.import_module(name)",
+        "with import_module(n) as k: pass",
+        'n = __import__("os")',
+        'text = "import_module(x)"',
+        "import",
+        "from x",
+      ].join("\n"),
+    );
+    assert.deepEqual(
+      scan.dynamic.map((call) => `${call.line} ${call.call}`),
+      ["1 import_module", "2 import_module", "3 __import__"],
+    );
+    assert.deepEqual(
+      scan.problems.map((problem) => problem.line),
+      [5, 6],
+    );
+  });
+
+  test("source roots come from pyproject.toml, then the profile, and setup.py is noted and not read", () => {
+    const of = (files: Record<string, string>, sourceRoots: string[] = []) =>
+      pythonRoots(new Map(Object.entries(files)), sourceRoots);
+    assert.deepEqual(of({ "pyproject.toml": '[tool.setuptools.packages.find]\nwhere = ["lib", "more"]\n' }).roots, [
+      "lib",
+      "more",
+      "",
+    ]);
+    assert.deepEqual(of({ "svc/pyproject.toml": '[tool.setuptools]\npackage-dir = { "" = "code" }\n' }).roots, [
+      "svc/code",
+      "svc",
+      "",
+    ]);
+    assert.deepEqual(
+      of({
+        "pyproject.toml":
+          '[[tool.poetry.packages]]\ninclude = "a"\nfrom = "py"\n\n[[tool.poetry.packages]]\ninclude = "b"\n',
+      }).roots,
+      ["", "py"],
+    );
+    assert.deepEqual(of({ "pyproject.toml": "[project]\nname = 'x'\n", "src/x/__init__.py": "" }).roots, ["src", ""]);
+    assert.deepEqual(of({ "a.py": "" }, ["src/**", "tools/*.py"]).roots, ["src", "tools", ""]);
+    const setup = of({
+      "setup.py": "setup(package_dir={'': 'lib'})\n",
+      "pyproject.toml": "[build-system]\nrequires = []\n",
+    });
+    assert.deepEqual(setup.roots, [""]);
+    assert.match(setup.notes[0].message, /^is code, which this reader does not run/);
+    assert.equal(setup.notes[0].path, "setup.py");
+    const broken = of({ "pyproject.toml": "[tool.setuptools\n" });
+    assert.match(
+      broken.notes[0].message,
+      /^line 1 has a table header that is not closed, so the source roots it states are unknown$/,
+    );
+  });
+
+  test("the TOML reader reads what a pyproject.toml says of its packages, and refuses what it cannot read with the line", () => {
+    const read = readToml(
+      [
+        "# a comment",
+        "[project]",
+        'name = "x" # trailing',
+        "version = 1.2",
+        "",
+        '[tool."quoted.key"]',
+        "flag = true",
+        "list = [",
+        '  "a", # one',
+        "  'b',",
+        "]",
+        'inline = { k = "v", n = { deep = "w" } }',
+        "a.b = 'dotted'",
+        "",
+        "[[things]]",
+        'id = "1"',
+        "[[things]]",
+        'id = "2"',
+        'text = """',
+        "many",
+        'lines"""',
+      ].join("\n"),
+    );
+    assert.ok(read.ok);
+    assert.equal(tomlAt(read.value, "project", "name"), "x");
+    assert.equal(tomlAt(read.value, "project", "version"), "1.2");
+    assert.deepEqual(tomlAt(read.value, "tool", "quoted.key", "list"), ["a", "b"]);
+    assert.equal(tomlAt(read.value, "tool", "quoted.key", "inline", "n", "deep"), "w");
+    assert.equal(tomlAt(read.value, "tool", "quoted.key", "a", "b"), "dotted");
+    assert.deepEqual(tomlAt(read.value, "things"), [{ id: "1" }, { id: "2", text: "many\nlines" }]);
+    assert.deepEqual(readToml('a = "1"\na = "2"\n'), { ok: false, line: 2, message: "states a twice" });
+    assert.deepEqual(readToml('ok = "1"\nbad = "no end\n'), {
+      ok: false,
+      line: 2,
+      message: "has a string that does not end on its line",
+    });
+    assert.equal(readToml("__proto__ = 1\n").ok, false);
+  });
+
+  test("the reader owns none of TypeScript's rules, and says what marks a package and an entrypoint in Python", () => {
+    assert.deepEqual([...pythonReader.rules], []);
+    assert.equal(pythonReader.manifest, "pyproject.toml");
+    assert.equal(pythonReader.unresolved.code, "PY001");
+    assert.equal(pythonReader.isSource("a/b.py"), true);
+    assert.equal(pythonReader.isSource("a/b.pyi"), false);
+    assert.deepEqual([...typescriptReader.rules].sort(), ["TS001", "TS002", "TS003", "TS006", "TS008"]);
   });
 });
