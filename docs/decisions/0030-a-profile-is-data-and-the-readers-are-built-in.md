@@ -1,6 +1,6 @@
 # ADR 0030: An architecture profile is data a team writes, and the language readers are built in
 
-**Status:** accepted, 2026-11-27 (issue #158). Proposed 2026-11-27. The eighteen decisions under "Decided" were made
+**Status:** accepted, 2026-11-27 (issue #158). Proposed 2026-11-27. The twenty-one decisions under "Decided" were made
 by the maintainers the same day. The contract it describes is `spec/profile-contract.md`, which arrived with its cases
 and its implementation. TS007 was renamed VSA016 the same day, which moved the specifications to `0.4` and the export
 to 0.8. The Next.js profile landed on 2026-12-02, and the Python reader, the first written without its language's
@@ -85,6 +85,14 @@ as a computed `require` in TypeScript, which the check already reports as not ch
 18. **A shipped profile's version is its own**, a whole number that moves only when the profile changes, recorded as
     an amendment to [ADR 0031](0031-a-generated-format-has-a-version-of-its-own.md): `intentset/typescript/1`,
     `intentset/typescript-amplify-gen2/1`, `intentset/typescript-nextjs/1`.
+19. **A guessed source root is said, never silent** (2026-12-02). Where the Python reader finds a module under a
+    directory nothing states is a source root, or reads an import as an outside package while a package of that
+    name sits under a directory nothing roots, it reports PY002, a warning listed as not checked. It reads Hatch's
+    and PDM's package settings; `setup.py` and `setup.cfg` stay unread and are noted.
+20. **A reader is tried on real code before it merges.** The Python reader was run over six open-source projects,
+    read as data, and a hand check of its references led to three fixes (`docs/python-reader-trial.md`).
+21. **The plain Python profile's layers are `api`, `services`, `domain` and `adapters`**, with `adapters` the seam
+    and `domain` pure.
 
 ## Decision
 
