@@ -119,7 +119,7 @@ A profile whose language a checker has no reader for is an error that names the 
 
 A reader also says what its language needs the portable rules to know: which file marks a package's directory (VSA §3), `package.json` or `pyproject.toml`; and, for a reference to a package outside the tree, the package as a path a pattern matches, where the language writes it another way (`sqlalchemy/orm` for Python's `sqlalchemy.orm`). How a reference reached its target is one of `relative`, `alias`, `baseUrl`, `workspace`, `package` and `absolute`, the last a module path from a source root.
 
-This version names two languages: `typescript`, which covers TypeScript and JavaScript, and `python` ([Python reader](profile-python-0.4.md)), whose reader owns PY001 and none of the `typescript` rules.
+This version names two languages: `typescript`, which covers TypeScript and JavaScript, and `python` ([Python reader](profile-python-0.4.md)), whose reader owns PY001 and PY002 and none of the `typescript` rules.
 
 ## 7. Codes
 

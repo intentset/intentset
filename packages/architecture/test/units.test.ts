@@ -2099,6 +2099,31 @@ describe("BEH-ARCH-PYTHON: the Python reader", () => {
     );
     assert.deepEqual(of({ "pyproject.toml": "[project]\nname = 'x'\n", "src/x/__init__.py": "" }).roots, ["src", ""]);
     assert.deepEqual(of({ "a.py": "" }, ["src/**", "tools/*.py"]).roots, ["src", "tools", ""]);
+    assert.deepEqual(of({ "pyproject.toml": '[tool.hatch.build.targets.wheel]\npackages = ["lib/a", "b"]\n' }).roots, [
+      "",
+      "lib",
+    ]);
+    assert.deepEqual(of({ "pyproject.toml": '[tool.pdm.build]\npackage-dir = "code"\n' }).roots, ["code", ""]);
+    assert.deepEqual(
+      of({ "pyproject.toml": "[tool.setuptools.packages.find]\ninclude = ['a*']\n" }).guessed,
+      [],
+      "told to find, and not where",
+    );
+    assert.deepEqual(
+      of({ "pyproject.toml": "[project]\nname = 'x'\n", "x/__init__.py": "" }).guessed,
+      [""],
+      "nothing states the root",
+    );
+    assert.deepEqual(
+      of({ "shop/__init__.py": "" }, ["shop/**"]).roots,
+      [""],
+      "a pattern that names a package gives the directory it is under",
+    );
+    assert.deepEqual(
+      of({ "a.py": "" }, ["**/shop/**"]).guessed,
+      [""],
+      "a pattern that opens with a wildcard states no root",
+    );
     const setup = of({
       "setup.py": "setup(package_dir={'': 'lib'})\n",
       "pyproject.toml": "[build-system]\nrequires = []\n",

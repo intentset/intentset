@@ -16,7 +16,7 @@ The `python` reader is a scanner. It reads the text of `.py` files and of `pypro
 
 It is not a Python parser and not an import system. It reads the statements that say what a module depends on and passes over everything else. Where the language decides something only when a program runs, the reader says so and reports the reference as not checked (§6). A checker MUST NOT report such a reference as passing (VSA §2).
 
-The rules of Traceable VSA run on what it returns, with no rule of their own for Python: VSA003 to VSA006, VSA009, VSA015, VSA016 and REG001 judge a Python tree as they judge any other. The reader owns one code, PY001 (§6). None of the `typescript` reader's rules runs under it.
+The rules of Traceable VSA run on what it returns, with no rule of their own for Python: VSA003 to VSA006, VSA009, VSA015, VSA016 and REG001 judge a Python tree as they judge any other. The reader owns two codes, PY001 and PY002 (§6). None of the `typescript` reader's rules runs under it.
 
 ## 2. The plain profile
 
@@ -69,41 +69,53 @@ A reference resolves to a file of the tree, or it names a package outside the tr
 
 **Source roots.** An absolute module path is looked for under each source root in turn. The roots are, in order:
 
-1. what each `pyproject.toml` states, relative to its own directory: `[tool.setuptools.package-dir]` with the key `""`; `where` under `[tool.setuptools.packages.find]`; and `from` of each entry of `packages` under `[tool.poetry]` (an entry with no `from` gives the directory itself);
+1. what each `pyproject.toml` states, relative to its own directory:
+   - setuptools: `[tool.setuptools.package-dir]` with the key `""`; `where` under `[tool.setuptools.packages.find]`; and the project's own directory where that table has no `where`, or where `packages` is a list;
+   - Poetry: `from` of each entry of `packages` under `[tool.poetry]` (an entry with no `from` gives the directory itself);
+   - Hatch: the directory above each entry of `packages`, and each entry of `sources`, under `[tool.hatch.build.targets.wheel]` and `sdist`, and `packages` under `[tool.hatch.build]`;
+   - PDM: `package-dir` under `[tool.pdm.build]` or `[tool.pdm]`;
 2. for a `pyproject.toml` that states none, its `src` directory, when that holds Python: the `src` layout;
-3. where no `pyproject.toml` gives a root, the directory each of the profile's `sourceRoots` patterns names before its first wildcard;
-4. each `pyproject.toml`'s own directory, and the repository's.
+3. where no `pyproject.toml` gives a root, the directory each of the profile's `sourceRoots` patterns names before its first wildcard, or, where that directory is itself a package, the directory the package is under. A pattern that opens with a wildcard names none;
+4. as guesses, tried last: each `pyproject.toml`'s own directory, for the files under it, and the repository's root.
 
-`pyproject.toml` is read with a reader of the part of TOML these tables use. A file it cannot read is noted as not read, with the line, and gives no root. A `setup.py` in a project whose `pyproject.toml` gives no root is noted too, since a root it states is unknown.
+A module is looked for by its whole path under each root in turn, and the first root that holds a file for it is the one. A root of the fourth kind is stated nowhere, so a reference found under one is reported as PY002 (§6), once for each such directory: the reference is resolved and judged, and the check says the root was a guess.
+
+`pyproject.toml` is read with a reader of the part of TOML these tables use. A file it cannot read is noted as not read, with the line, and gives no root. A `setup.py` or `setup.cfg` in a project whose `pyproject.toml` gives no root is noted too, since a root it states is unknown.
 
 **Modules and packages.** Under a root, `a.b` is `a/b.py`, or the package `a/b/__init__.py`. A directory with no `__init__.py` is a namespace package: module paths resolve through it, and a reference to the namespace package itself is a reference to no file.
 
-**Outside the tree.** A module path whose first name is found under no root names a package outside the tree: the standard library, or something installed. It is matched against `outsidePackages`, `forbiddenPackages` and `backendSdks` as a path, so the pattern `sqlalchemy/**` matches `sqlalchemy` and `sqlalchemy.orm`.
+**Outside the tree.** A module path that no root holds names a package outside the tree: the standard library, or something installed. That is so even where the path's first name is in the tree, since two distributions may share one top-level name, as the parts of a namespace package do. It is matched against `outsidePackages`, `forbiddenPackages` and `backendSdks` as a path, so the pattern `sqlalchemy/**` matches `sqlalchemy` and `sqlalchemy.orm`.
 
 **Relative imports.** Each leading dot after the first climbs one directory from the importing file's own.
 
 ## 5. Conformance fixtures
 
-The cases are in `tests/vsa.json`, named `PYTHON …` and `PY…`, over a small `src`-layout tree under a profile that extends this one. They cover each portable rule firing on Python code; each import form of §3, with the strings and comments that are not imports; each way of finding a root in §4, with a tree whose root nothing states; a namespace package; and each unresolved form of §6.
+The cases are in `tests/vsa.json`, named `PYTHON …` and `PY…`, over a small `src`-layout tree under a profile that extends this one. They cover each portable rule firing on Python code; each import form of §3, with the strings and comments that are not imports; each way of finding a root in §4, with a guessed root and a package under a directory nothing states; a namespace package; and each form of §6.
 
 ## 6. What is not checked
 
-Each of these is PY001, a warning, and is listed in the check's summary as not checked. The reader returns none of them as an edge it has guessed.
+Each of these is PY001, a warning, and is listed in the check's summary as not checked. The reader returns none of them as an edge it has guessed. What to do about each is the same: write a literal import that names a file of the repository or a package.
 
 | What | Why |
 |---|---|
 | `importlib.import_module(...)` and `__import__(...)`, whatever their argument | The module is named by a value. A literal argument is not followed either: the call's `package` argument and the program's state decide what it means |
-| A module path whose package is in the tree and which leads to no file | It is not a package outside the tree, and no file answers to it |
+| A relative import that names no file | A relative import cannot lead outside the tree |
 | A relative import that climbs past the top of the tree | There is nothing there |
 | A star import of a module whose `__all__` is computed or which defines `__getattr__` | The names it takes cannot be listed, so the layer of what defines them cannot be judged |
 | A statement that begins `import` or `from` and cannot be read as one | The file may not be valid Python |
 
+PY002, a warning, is about where modules were looked for, and what to do about it is to state the source roots, in `pyproject.toml` or in `sourceRoots` in the profile or `.intentset/architecture.yaml`. It is reported once for each directory, and listed as not checked:
+
+| What | Why |
+|---|---|
+| References found under a guessed root: a `pyproject.toml`'s own directory or the repository's root, where nothing states it | The references are resolved and judged, and the root they were found under was a guess |
+| References read as packages outside the tree, where a package or module of that name is at the top of a directory that is no source root and no package | The dependency was probably the tree's own, and was not seen. A name of the standard library, and a name some root already holds, are never reported this way |
+
 These limits are not errors of a repository, and the reader does not report them one by one:
 
-- **A root nothing states.** The reader does not search the tree for a directory with a module's name. An absolute import of a package under a directory that no `pyproject.toml` and no `sourceRoots` pattern names is read as a package outside the tree, and the dependency is not seen. State the root.
 - **`sys.path`, `.pth` files, `PYTHONPATH`, `conftest.py` path changes and import hooks** are the running program's, and are not read.
-- **Other build backends' settings**, such as Hatch's and PDM's package lists, are not read. The `src` layout and the profile's `sourceRoots` still apply.
-- **`setup.py` and `setup.cfg`** are not read.
+- **Other build backends' settings**, such as Flit's module name, are not read. The `src` layout and the profile's `sourceRoots` still apply, and a guessed root is reported.
+- **`setup.py` and `setup.cfg`** are not read, and are noted where they may state a root.
 - **Conditional imports are all read.** Both branches of `try`/`except ImportError` and of a version test are references.
 - **A star import is taken as every module-level name** of its target, which is more than a literal `__all__` allows it. A layer may be judged for a name the star does not in fact take.
 - **A name that is both a module under a package and assigned in that package's `__init__.py`** is taken as the package's, as Python takes it once the package is imported.

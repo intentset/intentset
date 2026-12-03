@@ -44,6 +44,10 @@ export interface UnresolvedImport {
   line: number | null;
   specifier: string | null;
   message: string;
+  /** The reader's code for this, where it is not the code of a reference it could not follow. */
+  code?: string;
+  /** What to do about it, with `code`. */
+  remediation?: string;
 }
 
 export interface ImportGraph {

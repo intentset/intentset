@@ -161,13 +161,16 @@ export function checkArchitecture(
     unresolved.push(`${where}: ${item.message}`);
     findings.push(
       finding({
-        code: reader.unresolved.code,
+        code: item.code ?? reader.unresolved.code,
         severity: "warning",
         artifact: model.regionOf(item.path).kind === "slice" ? (model.regionOf(item.path).owner ?? null) : null,
         path: item.path,
         ...(item.line !== null ? { location: { line: item.line } } : {}),
-        message: `${item.message.charAt(0).toUpperCase()}${item.message.slice(1)}; the reference was left out of boundary analysis.`,
-        remediation: reader.unresolved.remediation,
+        message:
+          item.code === undefined
+            ? `${item.message.charAt(0).toUpperCase()}${item.message.slice(1)}; the reference was left out of boundary analysis.`
+            : `${item.message.charAt(0).toUpperCase()}${item.message.slice(1)}.`,
+        remediation: item.remediation ?? reader.unresolved.remediation,
       }),
     );
   }

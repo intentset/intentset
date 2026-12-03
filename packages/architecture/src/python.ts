@@ -426,11 +426,32 @@ export function scanPython(text: string): PythonScan {
 
 const isPython = (path: string): boolean => path.endsWith(".py");
 
+/**
+ * The standard library's top-level modules. An import of one is never taken for a package of the tree that nothing
+ * roots, whatever directories the tree has by the same name.
+ */
+const STANDARD_LIBRARY = new Set(
+  (
+    "__future__ _thread abc argparse array ast asyncio atexit base64 bdb binascii bisect builtins bz2 calendar cmath cmd " +
+    "code codecs codeop collections colorsys compileall concurrent configparser contextlib contextvars copy copyreg " +
+    "cProfile csv ctypes curses dataclasses datetime dbm decimal difflib dis doctest email encodings ensurepip enum errno " +
+    "faulthandler fcntl filecmp fileinput fnmatch fractions ftplib functools gc getopt getpass gettext glob graphlib grp " +
+    "gzip hashlib heapq hmac html http idlelib imaplib importlib inspect io ipaddress itertools json keyword linecache " +
+    "locale logging lzma mailbox marshal math mimetypes mmap modulefinder msvcrt multiprocessing netrc numbers operator " +
+    "optparse os pathlib pdb pickle pickletools pkgutil platform plistlib poplib posix posixpath pprint profile pstats pty " +
+    "pwd py_compile pyclbr pydoc queue quopri random re readline reprlib resource rlcompleter runpy sched secrets select " +
+    "selectors shelve shlex shutil signal site smtplib socket socketserver sqlite3 ssl stat statistics string stringprep " +
+    "struct subprocess symtable sys sysconfig syslog tabnanny tarfile tempfile termios test textwrap threading time timeit " +
+    "tkinter token tokenize tomllib trace traceback tracemalloc tty turtle types typing unicodedata unittest urllib uuid " +
+    "venv warnings wave weakref webbrowser winreg winsound wsgiref xml xmlrpc zipapp zipfile zipimport zlib zoneinfo"
+  ).split(" "),
+);
+
 /** Where modules are looked for, in order: the roots a `pyproject.toml` states, else the profile's, then fallbacks. */
 export function pythonRoots(
   files: ReadonlyMap<string, string>,
   sourceRoots: readonly string[],
-): { roots: string[]; notes: ReaderNote[] } {
+): { roots: string[]; guessed: string[]; notes: ReaderNote[] } {
   const notes: ReaderNote[] = [];
   const stated = new Set<string>();
   const projects: string[] = [];
@@ -462,9 +483,13 @@ export function pythonRoots(
       const root = packageDir[""];
       if (typeof root === "string") stated.add(join(project, root));
     }
-    for (const where of strings(tomlAt(table, "tool", "setuptools", "packages", "find", "where"))) {
-      stated.add(join(project, where));
-    }
+    const find = tomlAt(table, "tool", "setuptools", "packages", "find");
+    const wheres = strings(tomlAt(table, "tool", "setuptools", "packages", "find", "where"));
+    for (const where of wheres) stated.add(join(project, where));
+    // setuptools looks in the project's own directory when it is told to find packages and not where, or is given
+    // their names: unless package-dir has already said otherwise.
+    const listed = Array.isArray(tomlAt(table, "tool", "setuptools", "packages"));
+    if (stated.size === before && ((find !== undefined && wheres.length === 0) || listed)) stated.add(project);
     const poetry = tomlAt(table, "tool", "poetry", "packages");
     if (Array.isArray(poetry)) {
       for (const entry of poetry) {
@@ -472,18 +497,38 @@ export function pythonRoots(
         stated.add(join(project, typeof entry.from === "string" ? entry.from : ""));
       }
     }
+    // Hatch: the packages a wheel holds, each under its parent directory, and the directories it calls sources.
+    for (const target of ["wheel", "sdist"]) {
+      for (const pkg of strings(tomlAt(table, "tool", "hatch", "build", "targets", target, "packages"))) {
+        stated.add(join(project, dirname(pkg.replace(/\/+$/, ""))));
+      }
+      for (const source of strings(tomlAt(table, "tool", "hatch", "build", "targets", target, "sources"))) {
+        stated.add(join(project, source));
+      }
+    }
+    for (const pkg of strings(tomlAt(table, "tool", "hatch", "build", "packages"))) {
+      stated.add(join(project, dirname(pkg.replace(/\/+$/, ""))));
+    }
+    // PDM: the directory its packages are under, in either table it has been written in.
+    for (const at of [
+      ["tool", "pdm", "build", "package-dir"],
+      ["tool", "pdm", "package-dir"],
+    ]) {
+      const directory = tomlAt(table, ...at);
+      if (typeof directory === "string") stated.add(join(project, directory));
+    }
     // The `src` layout, which the build backends find without being told.
     if (stated.size === before && hasPythonUnder(join(project, "src"))) stated.add(join(project, "src"));
     if (stated.size > before) statedIn.add(project);
   }
   for (const path of [...files.keys()].sort(compareStrings)) {
-    if (path !== "setup.py" && !path.endsWith("/setup.py")) continue;
+    const name = path.slice(path.lastIndexOf("/") + 1);
+    if (name !== "setup.py" && name !== "setup.cfg") continue;
     const project = dirname(path);
     if (statedIn.has(project)) continue;
     notes.push({
       path,
-      message:
-        "is code, which this reader does not run, so any source root it states is unknown; state it in pyproject.toml or in the profile's sourceRoots",
+      message: `${name === "setup.py" ? "is code, which this reader does not run" : "is not read"}, so any source root it states is unknown; state it in pyproject.toml or in the profile's sourceRoots`,
     });
   }
   const roots = [...stated].sort(compareStrings);
@@ -494,14 +539,24 @@ export function pythonRoots(
         if (segment.includes("*")) break;
         literal.push(segment);
       }
+      // A pattern that opens with a wildcard names no directory, and so states no root.
+      if (literal.length === 0) continue;
       const root = literal.join("/");
-      const directory = root.endsWith(".py") ? dirname(root) : root;
+      // A pattern that names a package, such as `shop/**`, gives the directory the package is under.
+      let directory = root.endsWith(".py") ? dirname(root) : root;
+      while (directory !== "" && files.has(`${directory}/__init__.py`)) directory = dirname(directory);
       if (!roots.includes(directory)) roots.push(directory);
     }
   }
-  // A project's own directory, and the repository's, are on the path of whatever runs from there.
-  for (const fallback of [...projects, ""]) if (!roots.includes(fallback)) roots.push(fallback);
-  return { roots, notes };
+  // A project's own directory, and the repository's, are on the path of whatever runs from there. Nothing states
+  // them, so they are guesses, tried last, and a reference found under one is said to be (PY002).
+  const guessed: string[] = [];
+  for (const fallback of [...projects, ""]) {
+    if (roots.includes(fallback)) continue;
+    roots.push(fallback);
+    guessed.push(fallback);
+  }
+  return { roots, guessed, notes };
 }
 
 type Module = { kind: "file"; file: string } | { kind: "namespace" } | { kind: "missing" };
@@ -509,11 +564,13 @@ type Module = { kind: "file"; file: string } | { kind: "namespace" } | { kind: "
 class PythonTree {
   readonly files: ReadonlyMap<string, string>;
   readonly roots: string[];
+  readonly guessed: string[];
   readonly #directories = new Set<string>();
 
-  constructor(files: ReadonlyMap<string, string>, roots: string[]) {
+  constructor(files: ReadonlyMap<string, string>, roots: string[], guessed: string[]) {
     this.files = files;
     this.roots = roots;
+    this.guessed = guessed;
     for (const path of files.keys()) {
       if (!isPython(path)) continue;
       let directory = dirname(path);
@@ -532,12 +589,21 @@ class PythonTree {
     return this.#directories.has(path) && path !== "" ? { kind: "namespace" } : { kind: "missing" };
   }
 
-  /** The directory an absolute module's first name is found under, or null when it is in no root: a package. */
-  rootOf(first: string): string | null {
+  /**
+   * The root an absolute module path is found under: the first that holds a file for the whole path, else the first
+   * that holds it as a namespace package. Null when no root holds the whole path: a package outside the tree, which
+   * may share its first name with one inside it, as two distributions of one namespace do.
+   */
+  rootOf(parts: readonly string[], from: string): string | null {
+    let namespace: string | null = null;
     for (const root of this.roots) {
-      if (this.at(root === "" ? first : `${root}/${first}`).kind !== "missing") return root;
+      // A project's own directory, where it is only a guess, is on the path of that project's code and no other's.
+      if (root !== "" && this.guessed.includes(root) && !from.startsWith(`${root}/`)) continue;
+      const found = this.at([...(root === "" ? [] : [root]), ...parts].join("/"));
+      if (found.kind === "file") return root;
+      if (found.kind === "namespace") namespace ??= root;
     }
-    return null;
+    return namespace;
   }
 }
 
@@ -545,8 +611,27 @@ function readPython(
   files: ReadonlyMap<string, string>,
   config: Partial<Pick<ArchitectureConfig, "sourceRoots">>,
 ): { graph: ImportGraph; notes: ReaderNote[] } {
-  const { roots, notes } = pythonRoots(files, config.sourceRoots ?? []);
-  const tree = new PythonTree(files, roots);
+  const { roots, guessed, notes } = pythonRoots(files, config.sourceRoots ?? []);
+  const underGuess = new Map<string, { count: number; path: string; line: number; specifier: string }>();
+  // Packages and modules at the top of a directory that is no source root and no package: where an import that
+  // found nothing may have been meant to lead.
+  const unrooted = new Map<string, string[]>();
+  for (const path of [...files.keys()].sort(compareStrings)) {
+    if (!isPython(path)) continue;
+    const init = path.endsWith("/__init__.py");
+    const at = init ? dirname(path) : path.slice(0, -3);
+    const parent = dirname(at);
+    if (at === "" || roots.includes(parent) || files.has(parent === "" ? "__init__.py" : `${parent}/__init__.py`))
+      continue;
+    const name = at.slice(at.lastIndexOf("/") + 1);
+    if (!init && name === "__init__") continue;
+    unrooted.set(name, [...(unrooted.get(name) ?? []), parent]);
+  }
+  const missed = new Map<
+    string,
+    { count: number; names: Set<string>; path: string; line: number; specifier: string }
+  >();
+  const tree = new PythonTree(files, roots, guessed);
   const scans = new Map<string, PythonScan>();
   for (const path of [...files.keys()].sort(compareStrings)) {
     if (isPython(path)) scans.set(path, scanPython(files.get(path) as string));
@@ -554,14 +639,37 @@ function readPython(
   const edges: ImportEdge[] = [];
   const unresolved: UnresolvedImport[] = [];
   const exported = new Map<string, LocalExports>();
+  /** The dotted names a package's `__init__.py` answers to, one for each root it is under. */
+  const dottedNames = (file: string): Set<string> => {
+    const out = new Set<string>();
+    if (!file.endsWith("/__init__.py")) return out;
+    const directory = dirname(file);
+    for (const root of roots) {
+      if (root === "") out.add(directory.replaceAll("/", "."));
+      else if (directory.startsWith(`${root}/`)) out.add(directory.slice(root.length + 1).replaceAll("/", "."));
+    }
+    return out;
+  };
+  /**
+   * The names a module has of its own: what it defines, and what it imports from other modules. A name a package's
+   * `__init__.py` imports from the package itself (`from . import json`) is a module under it, not a name of its own.
+   */
+  const ownNames = new Map<string, Set<string>>();
   const names = (file: string): Set<string> => {
+    const cached = ownNames.get(file);
+    if (cached !== undefined) return cached;
     const scan = scans.get(file);
     const out = new Set(scan?.declared ?? []);
+    const self = dottedNames(file);
     for (const item of scan?.imports ?? []) {
       if (!item.moduleLevel) continue;
-      if (Array.isArray(item.names)) for (const taken of item.names) out.add(taken.as);
+      const fromSelf =
+        file.endsWith("/__init__.py") &&
+        ((item.level === 1 && item.module === "") || (item.level === 0 && self.has(item.module)));
+      if (Array.isArray(item.names) && !fromSelf) for (const taken of item.names) out.add(taken.as);
       else if (item.names === null && item.alias !== "") out.add(item.alias);
     }
+    ownNames.set(file, out);
     return out;
   };
 
@@ -612,8 +720,21 @@ function readPython(
         base = directory;
         via = "relative";
       } else {
-        const root = tree.rootOf(parts[0]);
+        const root = tree.rootOf(parts, path);
         if (root === null) {
+          // Not a standard-library module, and not a name some root already holds (a namespace two distributions
+          // share): then a package of that name under a directory nothing roots is probably what was meant.
+          const shared = tree.roots.some((r) => tree.at(r === "" ? parts[0] : `${r}/${parts[0]}`).kind !== "missing");
+          const under = STANDARD_LIBRARY.has(parts[0]) || shared ? undefined : unrooted.get(parts[0]);
+          if (under !== undefined) {
+            const seen = missed.get(under[0]);
+            if (seen === undefined) {
+              missed.set(under[0], { count: 1, names: new Set([parts[0]]), path, line: item.line, specifier: written });
+            } else {
+              seen.count++;
+              seen.names.add(parts[0]);
+            }
+          }
           // No file of the tree: a package installed from elsewhere, or the standard library.
           const list =
             item.names === null
@@ -626,13 +747,18 @@ function readPython(
         }
         base = root;
         via = "absolute";
+        if (guessed.includes(root)) {
+          const seen = underGuess.get(root);
+          if (seen === undefined) underGuess.set(root, { count: 1, path, line: item.line, specifier: written });
+          else seen.count++;
+        }
       }
       const pathOf = (more: readonly string[]) => [...(base === "" ? [] : [base]), ...more].join("/");
       const target = parts.length === 0 ? tree.at(pathOf([])) : tree.at(pathOf(parts));
       const here =
         parts.length === 0 && item.level > 0 && target.kind === "missing" ? ({ kind: "namespace" } as Module) : target;
       if (here.kind === "missing") {
-        cannot(item.line, written, `the module "${written}" names no file in the tree, though its package is in it`);
+        cannot(item.line, written, `the relative import "${written}" names no file in the tree`);
         continue;
       }
       if (item.names === null) {
@@ -688,6 +814,40 @@ function readPython(
       if (here.kind === "file" && fromModule.length > 0) edge(here.file, written, via, taken(fromModule));
     }
     exported.set(path, { declared: scan.declared, bindings, opaque: scan.opaque });
+  }
+  // A root nothing states is a guess, and a guess is said (design invariant 6): once for each such directory.
+  for (const root of [...underGuess.keys()].sort(compareStrings)) {
+    const seen = underGuess.get(root) as { count: number; path: string; line: number; specifier: string };
+    const where = root === "" ? "the repository's root" : `the directory ${root}`;
+    unresolved.push({
+      path: seen.path,
+      line: seen.line,
+      specifier: seen.specifier,
+      code: "PY002",
+      message: `${seen.count === 1 ? "1 import was" : `${seen.count} imports were`} found under ${where}, which nothing states is a source root, the first being "${seen.specifier}" here`,
+      remediation:
+        "State where the packages are: in pyproject.toml (setuptools' package-dir or packages.find.where, Poetry's packages, Hatch's or PDM's package settings), or in sourceRoots in the profile or .intentset/architecture.yaml (PY002).",
+    });
+  }
+  for (const directory of [...missed.keys()].sort(compareStrings)) {
+    const seen = missed.get(directory) as {
+      count: number;
+      names: Set<string>;
+      path: string;
+      line: number;
+      specifier: string;
+    };
+    const names = [...seen.names].sort(compareStrings);
+    const where = directory === "" ? "the repository's root" : `the directory ${directory}`;
+    unresolved.push({
+      path: seen.path,
+      line: seen.line,
+      specifier: seen.specifier,
+      code: "PY002",
+      message: `${seen.count === 1 ? "1 import was" : `${seen.count} imports were`} read as a package outside the tree, the first being "${seen.specifier}" here, and ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""} ${names.length === 1 ? "is" : "are"} in the tree under ${where}, which nothing states is a source root`,
+      remediation:
+        "State where the packages are: in pyproject.toml (setuptools' package-dir or packages.find.where, Poetry's packages, Hatch's or PDM's package settings), or in sourceRoots in the profile or .intentset/architecture.yaml (PY002).",
+    });
   }
   edges.sort((a, b) => compareStrings(a.from, b.from) || a.line - b.line || compareStrings(a.specifier, b.specifier));
   return { graph: { edges, unresolved, exports: exported, jsx: new Map(), directives: new Map() }, notes };

@@ -109,7 +109,7 @@ learning from questions, and the AWS rules).
 - Diagnostic codes: `CORE001`–`CORE013`, `CFG001`–`CFG002` and `EVID001`–`EVID006` (Core §11, one code per kind
   of thing to fix, ADR 0024: an unreadable carrier is CORE010, a missing section CORE011, a field CORE001; an outcome
   with no measure is CORE009 draft, CORE012 past draft; a surface two slices declare is CORE013), `VSA001`–`VSA016` and `REG001` (VSA §2, §5, §9; VSA015 is the portable rule for the packages a profile lists as reaching outside and VSA016 the package policy, ADR 0030), `TS001`–`TS006` and `TS008` (TS007 is retired: it was the package policy until `0.4`, and a retired code is never reused) and
-  `AMP001`–`AMP013` (profile §2 to §4, §9), `NEXT001`–`NEXT004` (the `nextjs` rule set, Next.js profile §2), `PY001` (the Python reader's unresolved reference, Python profile §6), `PUB001`–`PUB004` (publication §4). Three digits always.
+  `AMP001`–`AMP013` (profile §2 to §4, §9), `NEXT001`–`NEXT004` (the `nextjs` rule set, Next.js profile §2), `PY001` and `PY002` (the Python reader's unresolved reference and its guessed or unstated source root, Python profile §6), `PUB001`–`PUB004` (publication §4). Three digits always.
   Markset's diagnostics (origin `syntax`) keep Markset's own AREA_NAME codes (`DIRECTIVE_UNKNOWN_NAME`); the export
   schema, the conformance schema and `readExport` key the code's shape on the origin, and a host never renames either.
 - A release bumps every manifest, each spec's `implementation`, and adds its `CHANGELOG.md` entry: one bold sentence,
@@ -286,7 +286,8 @@ in `docs/implementation-plan.md` §5.
   0.4` moves a repository). The Next.js profile (`intentset/typescript-nextjs/1`, the `nextjs` rule set, NEXT001 to NEXT004, `packages/architecture/src/nextjs.ts`) landed. **A shipped profile's version is its own** (ADR 0031, amended):
   `intentset/typescript/1`, `intentset/typescript-amplify-gen2/1` and `intentset/typescript-nextjs/1` move only when the
   profile changes, never with `intentset.spec`; a specification document's own `id` still carries the specifications'
-  version, and `test/tooling.test.ts` writes the ids out. The Python reader and `intentset/python/1` are in review
+  version, and `test/tooling.test.ts` writes the ids out. The Python reader and `intentset/python/1` landed, after a trial on
+  six open-source projects (`docs/python-reader-trial.md`)
   (`packages/architecture/src/python.ts`, a scanner with no dependency; `toml.ts` reads the part of TOML a
   `pyproject.toml` needs). A reader says what marks a package (`manifest`), which language-only rules the boundary
   check runs for it (`rules`) and its own review assertions, so no shared check names a TypeScript rule, `index.ts` or
