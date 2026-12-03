@@ -269,20 +269,20 @@ in `docs/implementation-plan.md` §5.
   moves only when its own shape changes, never because `intentset.spec` moved. The export moves with the
   specifications because its envelope carries `spec`. `test/tooling.test.ts` writes each version out, so a search and
   replace at the next move fails there. Do not move them when moving the specifications.
-- The specifications are 0.4 and the export 0.8 on main, not yet released (ADR 0030, #158): the one breaking change
-  is the renamed code, and the release that carries it says so first in its entry. A new step goes in `MIGRATIONS`
+- 0.19.0 moved the specifications to 0.4 and the export to 0.8 (ADR 0030, #158): the one breaking change is the
+  renamed code. A new step goes in `MIGRATIONS`
   with the codes it renames (`codes`), and a renamed code joins `RETIRED` in `test/codes.test.ts` and
   `FINGERPRINTED_AS` in `packages/architecture/src/baseline.ts`, so a baseline written before the rename still holds.
 - 0.18.0 moved the specifications to 0.3 and the export to 0.7, ADRs 0023 to 0029 (issues #126, #127, #129, #130
   with #49, #142, #143 and #144). The drafts it added or returned to draft await the maintainer's approval. A migration step's per-record rewrites go in `MIGRATIONS` in
   `packages/cli/src/commands/migrate.ts`.
-- Seventy records of the model are drafts: OUT-DOCS-IMPROVE waits for a measure, the nine rules for
+- Eighty-seven records of the model are drafts: OUT-DOCS-IMPROVE waits for a measure, the nine rules for
   verifications ("Intentset's own model"), and the behaviors and verifications the 0.3 changes added or revised wait
   for a maintainer to approve them again. The measures' targets and first readings are a maintainer's.
 - Architecture profiles for other stacks (#158): ADR 0030, accepted 2026-11-27, makes a profile a data file and keeps
   the language readers built in, so the check still runs no code. Done: the reader interface, and the contract
   (`spec/profile-contract.md`) with the reference profile as data and `.intentset/profile.yaml` for a team's own.
-  TS007 is VSA016, which moved the specifications to 0.4 and the export to 0.8 (unreleased; `intentset migrate --to
+  TS007 is VSA016, which moved the specifications to 0.4 and the export to 0.8 (`intentset migrate --to
   0.4` moves a repository). The Next.js profile (`intentset/typescript-nextjs/1`, the `nextjs` rule set, NEXT001 to NEXT004, `packages/architecture/src/nextjs.ts`) landed. **A shipped profile's version is its own** (ADR 0031, amended):
   `intentset/typescript/1`, `intentset/typescript-amplify-gen2/1` and `intentset/typescript-nextjs/1` move only when the
   profile changes, never with `intentset.spec`; a specification document's own `id` still carries the specifications'

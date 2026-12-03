@@ -3,7 +3,7 @@ title: Intentset Traceable Vertical Slice Architecture Specification v0.4
 id: intentset/vsa/0.4
 status: draft
 revision: 2026-11-27
-implementation: 0.18.0
+implementation: 0.19.0
 ---
 
 # Intentset Traceable Vertical Slice Architecture Specification v0.4
