@@ -3,7 +3,7 @@ title: Intentset Core Specification v0.4
 id: intentset/core/0.4
 status: draft
 revision: 2026-11-27
-implementation: 0.18.0
+implementation: 0.19.0
 ---
 
 # Intentset Core Specification v0.4

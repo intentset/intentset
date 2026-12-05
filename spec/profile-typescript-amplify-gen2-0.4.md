@@ -3,7 +3,7 @@ title: TypeScript + AWS Amplify Gen 2 Reference Profile v0.4
 id: intentset/typescript-amplify-gen2/0.4
 status: draft
 revision: 2026-11-27
-implementation: 0.18.0
+implementation: 0.19.0
 ---
 
 # TypeScript + AWS Amplify Gen 2 Reference Profile v0.4

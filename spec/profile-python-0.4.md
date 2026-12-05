@@ -3,7 +3,7 @@ title: Python Reader and Plain Profile v0.4
 id: intentset/python/0.4
 status: draft
 revision: 2026-12-02
-implementation: 0.18.0
+implementation: 0.19.0
 ---
 
 # Python Reader and Plain Profile v0.4

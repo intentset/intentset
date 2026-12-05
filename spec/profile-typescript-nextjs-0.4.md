@@ -3,7 +3,7 @@ title: TypeScript + Next.js Profile v0.4
 id: intentset/typescript-nextjs/0.4
 status: draft
 revision: 2026-11-27
-implementation: 0.18.0
+implementation: 0.19.0
 ---
 
 # TypeScript + Next.js Profile v0.4

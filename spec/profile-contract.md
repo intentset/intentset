@@ -3,7 +3,7 @@ title: Intentset Profile Contract v0.1
 id: intentset/profile-contract/0.1
 status: draft
 revision: 2026-12-02
-implementation: 0.18.0
+implementation: 0.19.0
 ---
 
 # Intentset Profile Contract v0.1

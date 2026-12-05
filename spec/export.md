@@ -3,7 +3,7 @@ title: Intentset Export Contract v0.8
 id: intentset/export/0.8
 status: draft
 revision: 2026-11-27
-implementation: 0.18.0
+implementation: 0.19.0
 ---
 
 # Intentset Export Contract v0.8

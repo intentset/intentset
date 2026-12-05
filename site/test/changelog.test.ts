@@ -63,7 +63,7 @@ test("the page shows the summary above the detail, Breaking first, for the curre
   const order = [...section.matchAll(/<h3 id="[^"]*">([^<]+)<\/h3>/g)].map((m) => m[1]);
   assert.equal(order[0], "Breaking");
   assert.equal(order.at(-1), "Details");
-  assert.ok(section.includes("<code>intentset migrate --to 0.3</code>"));
+  assert.ok(section.includes("<code>intentset migrate --to 0.4</code>"));
 });
 
 test("a release's text is HTML in the page: nothing from the changelog becomes markup", async () => {
@@ -115,7 +115,8 @@ test("a release with a summary is told by its summary in the feed, an earlier on
   const content = (item: string) => /<content type="html">([\s\S]*)<\/content>/.exec(item)?.[1] ?? "";
   assert.ok(content(items[0] as string).startsWith("&lt;h3&gt;Breaking&lt;/h3&gt;"));
   assert.doesNotMatch(content(items[0] as string), /Details/);
-  const earlier = content(items[1] as string);
+  // Summaries began with 0.18.0: the first entry without one is the newest release before it.
+  const earlier = content(items.find((item) => !content(item).startsWith("&lt;h3&gt;")) as string);
   assert.ok(earlier.startsWith("&lt;p&gt;&lt;strong&gt;"), "the bold sentence that opens the entry");
   // The content is escaped HTML: no raw angle bracket reaches the XML.
   for (const item of items) assert.doesNotMatch(content(item), /[<>]/);
