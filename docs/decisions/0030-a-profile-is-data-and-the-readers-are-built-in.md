@@ -3,8 +3,9 @@
 **Status:** accepted, 2026-11-27 (issue #158). Proposed 2026-11-27. The twenty-one decisions under "Decided" were made
 by the maintainers the same day. The contract it describes is `spec/profile-contract.md`, which arrived with its cases
 and its implementation. TS007 was renamed VSA016 the same day, which moved the specifications to `0.4` and the export
-to 0.8. The Next.js profile landed on 2026-12-02, and the Python reader, the first written without its language's
-compiler, followed for review.
+to 0.8. The Next.js profile landed on 2026-12-02 and the Python reader, the first written without its language's
+compiler, on 2026-12-03; all of it shipped in 0.19.0 (#181, merged 2026-12-04). What remains, Java and Rust among it,
+is tracked in #183.
 
 ## Context
 
@@ -101,8 +102,8 @@ Intentset's rule sets apply. The check reads it and executes nothing.**
 
 ### What a profile says
 
-- **Its identity**: an ID and a version, as the reference profile has (`intentset/typescript-amplify-gen2/0.3`). A
-  team's own profile takes an ID under a name the team owns.
+- **Its identity**: an ID and a version, as the reference profile has (`intentset/typescript-amplify-gen2/1`; its
+  version is its own, decision 18). A team's own profile takes an ID under a name the team owns.
 - **Its language**: one of the readers this release of Intentset ships. A language it does not ship is a
   configuration error that names the languages it does, never a silent pass.
 - **Its layers and matrix**: the layer names a slice may declare and which layer may import which (VSA §5). This is
@@ -111,7 +112,7 @@ Intentset's rule sets apply. The check reads it and executes nothing.**
 - **Its layout**: the default patterns for source roots, shared, infrastructure, composition, tests and ignored
   output, and the folders that stand for a layer in a slice that declares none.
 - **Its rule sets**: the stack-specific checks Intentset ships that this profile turns on, with their settings. The
-  Amplify rules are one set; the Next.js rules will be another.
+  Amplify rules are one set and the Next.js rules another.
 
 A team's profile file may name one profile Intentset ships as the one it extends, and then holds only what differs:
 a list or a mapping it states replaces the shipped one whole, and nothing is merged entry by entry, so a reviewer
@@ -152,7 +153,7 @@ one (`AMP`). The contract's specification holds the register of prefixes, so two
 
 ### The contract's specification
 
-`spec/profile-contract-<version>.md` says what a profile file may hold, what a reader must return, and what a checker
+`spec/profile-contract.md` says what a profile file may hold, what a reader must return, and what a checker
 must do with both. It arrives with:
 
 - conformance cases for a profile file (a valid one, one case per way it can be wrong, a profile naming a language
@@ -214,8 +215,9 @@ Four rules, each with a code under a prefix the rule set owns, defined in the pr
 - Adopters migrate once more, to `0.4`, for a renamed code. Doing it now, before a second language exists, means no
   repository on another language ever reports a `TS` code.
 
-## Open, for the contract's specification
+## Open
 
-- Settled by the contract (`spec/profile-contract.md` §2): a profile file's keys are `id`, `extends`, `language`,
-  `layers`, `roles`, `layerMatrix`, `layerFolders`, `forbiddenPackages` and `ruleSets`, and every key the
-  architecture configuration has.
+The questions this record left for the contract's specification are settled there: a profile file's keys are in
+`spec/profile-contract.md` §2. What remains of the work is tracked in #183: Java and Rust (step 6), the Next.js
+profile's pages router and a file with both directives, the Python reader's other build backends and a trial of its
+layers on a sliced application, and the guide's place on intentset.org.
