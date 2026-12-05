@@ -5,7 +5,7 @@ by the maintainers the same day. The contract it describes is `spec/profile-cont
 and its implementation. TS007 was renamed VSA016 the same day, which moved the specifications to `0.4` and the export
 to 0.8. The Next.js profile landed on 2026-12-02 and the Python reader, the first written without its language's
 compiler, on 2026-12-03; all of it shipped in 0.19.0 (#181, merged 2026-12-04). What remains, Java and Rust among it,
-is tracked in #183.
+is tracked in #158.
 
 ## Context
 
@@ -218,6 +218,6 @@ Four rules, each with a code under a prefix the rule set owns, defined in the pr
 ## Open
 
 The questions this record left for the contract's specification are settled there: a profile file's keys are in
-`spec/profile-contract.md` §2. What remains of the work is tracked in #183: Java and Rust (step 6), the Next.js
+`spec/profile-contract.md` §2. What remains of the work is tracked in #158: Java and Rust (step 6), the Next.js
 profile's pages router and a file with both directives, the Python reader's other build backends and a trial of its
 layers on a sliced application, and the guide's place on intentset.org.
