@@ -7,8 +7,8 @@ where it needs to go. [How it works](https://intentset.org/how-it-works/) · [Wh
 
 Three repositories at one education company have adopted it, each from a different place:
 
-- [Before scale](https://coralreefventures.com/articles/intentset-before-scale/): a 265,000-line app wrote its
-  promises down before agents took on most of its work, took its architecture baseline from 97 violations to zero in a
+- [During a rebuild](https://coralreefventures.com/articles/intentset-before-scale/): a 265,000-line app wrote its
+  promises down as agents took on most of its work, took its architecture baseline from 97 violations to zero in a
   day, and writing it down found security gaps code review had not.
 - [In a million lines](https://coralreefventures.com/articles/intentset-in-a-million-lines/): a five-area platform
   of 560,000 lines and 26,000 tests is writing itself down one area at a time; the first twelve days found more than
