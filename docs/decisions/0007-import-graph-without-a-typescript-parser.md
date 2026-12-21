@@ -18,6 +18,12 @@ expression versus division, and resuming a template), and recognizes the import 
 `tsconfig.ts` reads JSON with comments itself and follows `paths`, `baseUrl` and `extends` within the tree. The
 `typescript` peer range is `^7.0.2`.
 
+Amended 2026-12-21 (#187): TypeScript 7.1 moved the scanner to `typescript/ast` and stopped exporting
+`typescript/unstable/ast`, which broke the check wherever 7.1 resolved. The scanner is now loaded from `typescript/ast`,
+then from `typescript/unstable/ast`, and the peer range is `>=7.0.2 <7.2`. It is the minors the tests run against, so
+the next minor that moves the API gives a peer warning at install, not a failure at run time. The range widens when a
+release has been tested against the next minor.
+
 Anything the scanner pass cannot settle (a computed specifier, an unterminated token) is a TS004 warning and an
 `unresolved` entry, never a silent pass.
 

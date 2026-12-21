@@ -55,9 +55,11 @@ test("the Changelog is a page of Reference, in the sitemap, with one anchored he
   assert.match(page, /<a href="\.\.\/changelog\.xml">Atom feed of releases<\/a>/);
 });
 
-test("the page shows the summary above the detail, Breaking first, for the current release", async () => {
+test("the page shows a release's summary above its detail, Breaking first", async () => {
   const page = await read(CHANGELOG_PAGE);
-  const start = page.indexOf(`<h2 id="${changelogAnchor(released[0]!.version)}"`);
+  // 0.19.0 has every part: a Breaking summary, the other headings, and its Details.
+  const start = page.indexOf(`<h2 id="${changelogAnchor("0.19.0")}"`);
+  assert.ok(start >= 0);
   const end = page.indexOf('<h2 id="v', start + 1);
   const section = page.slice(start, end);
   const order = [...section.matchAll(/<h3 id="[^"]*">([^<]+)<\/h3>/g)].map((m) => m[1]);
@@ -113,8 +115,12 @@ test("a release with a summary is told by its summary in the feed, an earlier on
   const feed = await read(CHANGELOG_FEED);
   const items = [...feed.matchAll(/<entry>\n([\s\S]*?)\n<\/entry>/g)].map((m) => m[1] as string);
   const content = (item: string) => /<content type="html">([\s\S]*)<\/content>/.exec(item)?.[1] ?? "";
-  assert.ok(content(items[0] as string).startsWith("&lt;h3&gt;Breaking&lt;/h3&gt;"));
+  // The newest release opens with its summary's first heading, and 0.19.0, which broke something, with Breaking.
+  assert.ok(content(items[0] as string).startsWith("&lt;h3&gt;"));
   assert.doesNotMatch(content(items[0] as string), /Details/);
+  const breaking = items.find((item) => item.includes("<title>Intentset 0.19.0</title>")) as string;
+  assert.ok(content(breaking).startsWith("&lt;h3&gt;Breaking&lt;/h3&gt;"));
+  assert.doesNotMatch(content(breaking), /Details/);
   // Summaries began with 0.18.0: the first entry without one is the newest release before it.
   const earlier = content(items.find((item) => !content(item).startsWith("&lt;h3&gt;")) as string);
   assert.ok(earlier.startsWith("&lt;p&gt;&lt;strong&gt;"), "the bold sentence that opens the entry");

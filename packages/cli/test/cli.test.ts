@@ -1021,6 +1021,11 @@ test("BEH-ARCH-CHECK: without TypeScript 7 the command says what it found and wh
     /`pnpm dlx --package=@intentset\/cli --package=typescript@7 intentset architecture check --mode strict`/,
   );
   assert.match(text, /`npx -p @intentset\/cli -p typescript@7 intentset architecture check --mode strict`/);
+  const moved = typescriptMissing(new TypeScriptMissingError("7.9.0", new Error("not exported")), ["validate"]);
+  assert.match(
+    moved,
+    /^intentset: the architecture check reads TypeScript's scanner from `typescript\/ast` or `typescript\/unstable\/ast`, and the `typescript` this repository gives @intentset\/architecture, 7\.9\.0, exports neither\. /,
+  );
   const none = typescriptMissing(new TypeScriptMissingError(null, new Error("x")), []);
   assert.match(
     none,

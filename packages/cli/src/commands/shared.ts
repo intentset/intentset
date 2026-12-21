@@ -3,7 +3,7 @@
  * the graph validated, and the CORE003-style refusal for an ID the graph does
  * not hold.
  */
-import type { TypeScriptMissingError } from "@intentset/architecture";
+import { SCANNER_PATHS, type TypeScriptMissingError } from "@intentset/architecture";
 import { type Diagnostic, ID_PATTERN } from "@intentset/core";
 import { count } from "../output.ts";
 import type { Session } from "../session.ts";
@@ -18,10 +18,12 @@ export function typescriptMissing(error: TypeScriptMissingError, argv: readonly 
   const args = argv.length === 0 ? "" : ` ${argv.join(" ")}`;
   const found =
     error.found === null
-      ? "no `typescript` resolves from @intentset/architecture"
-      : `the \`typescript\` this repository gives @intentset/architecture is ${error.found}`;
+      ? "the architecture check needs TypeScript 7, and no `typescript` resolves from @intentset/architecture"
+      : error.found.startsWith("7.")
+        ? `the architecture check reads TypeScript's scanner from \`${SCANNER_PATHS.map((p) => p.ast).join("` or `")}\`, and the \`typescript\` this repository gives @intentset/architecture, ${error.found}, exports neither`
+        : `the architecture check needs TypeScript 7, and the \`typescript\` this repository gives @intentset/architecture is ${error.found}`;
   return (
-    `intentset: the architecture check needs TypeScript 7, and ${found}. Run the toolchain without installing it, ` +
+    `intentset: ${found}. Run the toolchain without installing it, ` +
     `as \`pnpm dlx --package=@intentset/cli --package=typescript@7 intentset${args}\`, or with npm as ` +
     `\`npx -p @intentset/cli -p typescript@7 intentset${args}\`; or give the repository TypeScript 7.`
   );

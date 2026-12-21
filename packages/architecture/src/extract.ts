@@ -35,9 +35,9 @@
  */
 import { typescript } from "./typescript.ts";
 
-type Ast = typeof import("typescript/unstable/ast");
-type Scanner = typeof import("typescript/unstable/ast/scanner");
-type SyntaxKind = import("typescript/unstable/ast").SyntaxKind;
+type Ast = typeof import("typescript/ast");
+type Scanner = typeof import("typescript/ast/scanner");
+type SyntaxKind = import("typescript/ast").SyntaxKind;
 
 // The scanner's exports, taken from TypeScript by `load()` on the first tokenize rather than at import, so this
 // module loads where TypeScript 7 is absent and the first check that needs it fails with TypeScriptMissingError.

@@ -1,6 +1,6 @@
 {
   "name": "@intentset/architecture",
-  "version": "0.19.0",
+  "version": "0.19.1",
   "description": "Traceable VSA checks: path claims, import graph, layer matrix, resources, exceptions, baseline.",
   "keywords": [
     "intentset",
@@ -36,9 +36,9 @@
     }
   },
   "dependencies": {
-    "@intentset/core": "^0.19.0"
+    "@intentset/core": "^0.19.1"
   },
   "peerDependencies": {
-    "typescript": "^7.0.2"
+    "typescript": ">=7.0.2 <7.2"
   }
 }
