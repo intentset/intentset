@@ -14,6 +14,17 @@ Earlier entries have only that detail. `pnpm run release:prepare` refuses an Unr
 another `###` heading, `pnpm run release:notes <version>` prints an entry's body, the release workflow uses it for the
 GitHub Release, and intentset.org's Changelog page and feed are built from this file.
 
+## Unreleased
+
+### Fixed
+
+- **The architecture check reads TypeScript 7.1's scanner.** TypeScript 7.1 moved the scanner from `typescript/unstable/ast` to `typescript/ast`, and every check that reads source then failed wherever 7.1 resolved, including `pnpm dlx` with no TypeScript pinned. The check now loads the new path first and 7.0's after it, and the peer range is `>=7.0.2 <7.2`, the minors it is tested against (#187, ADR 0007 as amended).
+- **A TypeScript 7 that exports neither path is named as such.** The message used to say the check "needs TypeScript 7" and then name a 7.x version. It now names the paths it tried and the version that exports neither.
+
+### Details
+
+**The check runs again on TypeScript 7.1, and the workaround of pinning `typescript@7.0.2` beside the CLI can be dropped.** Code and packaging only: no specification, conformance case or export changed, so `intentset.spec` stays `0.4`, the suite and the export contract did not move, and a repository needs no migration.
+
 ## 0.19.0 — 2026-12-02
 
 ### Breaking

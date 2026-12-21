@@ -39,6 +39,6 @@
     "@intentset/core": "^0.19.0"
   },
   "peerDependencies": {
-    "typescript": "^7.0.2"
+    "typescript": ">=7.0.2 <7.2"
   }
 }

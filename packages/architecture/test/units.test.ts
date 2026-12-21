@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { describe, test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { type Diagnostic, EMPTY_REGISTRIES, type Graph, plainCarrier, validate } from "@intentset/core";
 import {
   type ArchitectureConfig,
@@ -60,7 +62,7 @@ import {
   tomlAt,
 } from "../src/index.ts";
 import { finding } from "../src/finding.ts";
-import { TypeScriptMissingError, typescriptVersion } from "../src/typescript.ts";
+import { SCANNER_PATHS, TypeScriptMissingError, typescriptVersion } from "../src/typescript.ts";
 
 describe("patterns (VSA §3)", () => {
   test("validatePattern names each forbidden form", () => {
@@ -1529,7 +1531,41 @@ describe("BEH-ARCH-CHECK: the scanner's TypeScript is loaded when a check first 
       new TypeScriptMissingError(null, null).message,
       /no `typescript` resolves from @intentset\/architecture/,
     );
+    assert.match(
+      new TypeScriptMissingError("7.9.0", null).message,
+      /reads TypeScript's scanner from `typescript\/ast` or `typescript\/unstable\/ast`, and the `typescript` that resolves from @intentset\/architecture, 7\.9\.0, exports neither\./,
+    );
   });
+  // #187: 7.1 moved the scanner from `typescript/unstable/ast` to `typescript/ast`. Both minors in the peer range are
+  // installed here (7.0 as the alias `typescript-7.0`), and each must offer the scanner at one of SCANNER_PATHS.
+  for (const [name, expected] of [
+    ["typescript", "typescript/ast"],
+    ["typescript-7.0", "typescript/unstable/ast"],
+  ] as const) {
+    test(`the scanner loads from ${name}'s TypeScript at ${expected}, and reads an import`, () => {
+      const require = createRequire(import.meta.url);
+      const at = (id: string) => require(fileURLToPath(import.meta.resolve(id.replace(/^typescript/, name))));
+      const path = SCANNER_PATHS.find((p) => {
+        try {
+          at(p.ast);
+          at(p.scanner);
+          return true;
+        } catch {
+          return false;
+        }
+      });
+      assert.ok(path !== undefined, `${name} offers no scanner path`);
+      assert.equal(path.ast, expected);
+      const { SyntaxKind, LanguageVariant } = at(path.ast);
+      const { createScanner } = at(path.scanner);
+      const scanner = createScanner(true, LanguageVariant.Standard, 'import a from "./a";');
+      const kinds: string[] = [];
+      for (let kind = scanner.scan(); kind !== SyntaxKind.EndOfFile; kind = scanner.scan()) {
+        kinds.push(SyntaxKind[kind]);
+      }
+      assert.deepEqual(kinds, ["ImportKeyword", "Identifier", "FromKeyword", "StringLiteral", "SemicolonToken"]);
+    });
+  }
 });
 
 describe("readers (ADR 0030)", () => {
