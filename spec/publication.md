@@ -3,7 +3,7 @@ title: Intentset Publication Profile v0.3
 id: intentset/publication/0.3
 status: draft
 revision: 2026-11-27
-implementation: 0.19.0
+implementation: 0.19.1
 ---
 
 # Intentset Publication Profile v0.3

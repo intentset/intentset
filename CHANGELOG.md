@@ -14,7 +14,7 @@ Earlier entries have only that detail. `pnpm run release:prepare` refuses an Unr
 another `###` heading, `pnpm run release:notes <version>` prints an entry's body, the release workflow uses it for the
 GitHub Release, and intentset.org's Changelog page and feed are built from this file.
 
-## Unreleased
+## 0.19.1 — 2026-12-21
 
 ### Fixed
 
