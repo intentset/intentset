@@ -110,9 +110,17 @@ test("Home's failure excerpt is in the review command's own words", async () => 
     .filter((line) => line !== "");
   assert.equal(lines[0], `### SLICE-ACCOUNT-RESET: ${title}`);
   assert.equal(lines[1], notAcknowledged);
-  // Home shows the rule as the shop's record has it, below its header.
-  const constraint = /## Constraint\n\n(.+)\n/.exec(rule)?.[1] ?? "";
-  assert.ok(text(html).includes(constraint), "Home's rule is the shop's");
+  // Home opens on the promise and the code that keeps it, each as the shop has it: the whole record below its header,
+  // and the line of code that sets the hour.
+  const hero = /<div class="ms-columns hero"[\s\S]*?<hr/.exec(html)?.[0] ?? "";
+  const quoted = [...hero.matchAll(/<pre><code class="language-\w+">([\s\S]*?)<\/code><\/pre>/g)].map((m) =>
+    codeText(m[1]).trim(),
+  );
+  const code = await readFile(join(SHOP, "src/features/accounts/reset/policies/link-expiry.ts"), "utf8");
+  assert.deepEqual(quoted, [
+    rule.slice(rule.indexOf("\n---\n") + "\n---\n".length).trim(),
+    /^export const LINK_LIFETIME_MS = .+$/m.exec(code)?.[0],
+  ]);
 });
 
 /** The text of a rendered code block: tags dropped and entities decoded, whitespace kept. */

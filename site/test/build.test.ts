@@ -11,6 +11,7 @@ import {
   CARD,
   CANONICAL,
   CARD_ALT,
+  CARD_STATEMENT,
   cardUrl,
   CONTENT_PAGES,
   cardTitle,
@@ -220,7 +221,10 @@ test("the footer is the family's: the bar, the slides and About, then one line, 
 });
 
 test("tab titles follow the family's pattern: the home page names Intentset first, every other page last", () => {
-  assert.match(html.get("index.html") ?? "", /<title>Intentset · Keep control of what your agents build<\/title>/);
+  assert.match(
+    html.get("index.html") ?? "",
+    /<title>Intentset · Every promise your product makes, beside the code that keeps it<\/title>/,
+  );
   for (const [page, doc] of html) {
     if (page === "index.html") continue;
     assert.match(doc, /<title>[^<]*[^.] · Intentset<\/title>/, page);
@@ -565,6 +569,11 @@ test("the worked example opens every record on the page, in the act it belongs t
 test("home is short: the promise, one example, how it works, what it is, and one way to try it (2026-11-26)", async () => {
   const home = main("index.html");
   assert.match(home, /For teams shipping with coding agents/);
+  // The headline is drawn beside the lead: a promise, and the code that keeps it (2026-12-31). The card says it too.
+  assert.equal(text(/<h1[^>]*>([\s\S]*?)<\/h1>/.exec(home)?.[1] ?? ""), CARD_STATEMENT);
+  assert.match(home, /<div class="ms-columns hero"/);
+  assert.match(home, /<div class="ms-grid checks"/);
+  assert.match(home, /<div class="ms-grid flow"/);
   assert.match(home, /<span class="ms-span button primary"><a href="how-it-works\/">See how it works<\/a>/);
   assert.match(home, /<span class="ms-span button"><a href="start\/">Get started<\/a>/);
   assert.match(home, /<h2 id="problem">/);

@@ -9,8 +9,8 @@
  * A test holds the committed file to this size, so a card drawn at the wrong
  * one cannot ship.
  *
- * The card is the site's own: the mark from `site/icon.svg`, the approved
- * tagline the footer carries, and the tokens from `site/site.css` in their dark
+ * The card is the site's own: the mark from `site/icon.svg`, Home's
+ * headline, and the tokens from `site/site.css` in their dark
  * values, which hold their own against both a light and a dark client. Nothing
  * is loaded from another origin, here or on a page: the type is the system's,
  * as it is on the site.
@@ -18,11 +18,11 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { chromium } from "@playwright/test";
-import { CARD, FOOTER, SITE_HOST, SITE_NAME } from "./build.ts";
+import { CARD, CARD_STATEMENT, FOOTER, SITE_HOST, SITE_NAME } from "./build.ts";
 
 const root = resolve(import.meta.dirname, "..");
 
-/** The card's markup: the site's dark tokens, its mark, and the words the footer already carries. */
+/** The card's markup: the site's dark tokens, its mark, Home's headline and the footer's company line. */
 export function cardHtml(mark: string): string {
   return `<!doctype html>
 <html lang="en">
@@ -50,14 +50,14 @@ export function cardHtml(mark: string): string {
   }
   .brand { display: flex; align-items: center; gap: 20px; font-size: 38px; font-weight: 700; letter-spacing: -0.02em; }
   .brand img { width: 64px; height: 64px; }
-  h1 { font-size: 78px; line-height: 1.08; font-weight: 700; letter-spacing: -0.035em; max-width: 15ch; }
+  h1 { font-size: 72px; line-height: 1.1; font-weight: 700; letter-spacing: -0.035em; max-width: 25ch; text-wrap: balance; }
   .foot { display: flex; align-items: baseline; gap: 18px; font-size: 26px; color: var(--muted); }
   .foot .host { color: var(--accent); font-weight: 600; }
   .rule { height: 1px; background: var(--border); margin-bottom: 30px; }
 </style>
 <body>
   <div class="brand"><img src="${mark}" alt="">${SITE_NAME}</div>
-  <h1>${FOOTER.statement}</h1>
+  <h1>${CARD_STATEMENT}</h1>
   <div>
     <div class="rule"></div>
     <div class="foot"><span class="host">${SITE_HOST}</span><span>${FOOTER.company}</span></div>

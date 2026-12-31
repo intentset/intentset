@@ -255,7 +255,64 @@ p:has(> .ms-span.button) { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .ms-document > :is(.ms-grid, .ms-columns, .ms-steps, .ms-card) { max-width: none; }
 .ms-document > .ms-grid, .ms-document > .ms-steps { margin-top: 2rem; }
 
-/* ---- home: example and closing ------------------------------------------ */
+/* ---- home: hero, tiles, example and closing ------------------------------ */
+/* The hero: the headline beside what it says, a promise and the code that keeps it. A line runs from one block to
+ * the other through the second caption. */
+.ms-columns.hero { gap: 3.5rem; align-items: center; }
+.hero h1 { font-size: clamp(2.4rem, 4.4vw, 3.6rem); }
+.hero .eyebrow { margin-top: 0; }
+.hero .ms-column > h1 { margin-top: 1rem; }
+.hero .ms-column > .lead { margin-top: 1.25rem; }
+.hero .ms-column > * { min-width: 0; }
+/* A sentence in a narrow column wraps rather than scrolling. */
+.hero pre { padding-block: 1.1rem; border: 1px solid var(--ms-border); white-space: pre-wrap; }
+/* Two short quotations to read, not to paste: the copy button would cover their words on a phone. */
+.hero .site-copy { display: none; }
+.hero p.small { margin-bottom: 0; color: var(--ms-fg-muted); }
+.hero p.small + :is(pre, .site-code) { margin-top: 0.5rem; }
+.hero p.keeps { margin: 0 0 0 1.75rem; padding: 0.9rem 0 0.9rem 1rem; border-left: 2px solid var(--ms-accent); }
+.hero p.keeps + :is(pre, .site-code) { margin-top: 0; }
+
+/* Three short tiles, each a label over a sentence. In .checks the last is the one nothing answers, so it is dashed. In
+ * .flow an arrow leads from each to the next, and the last is where CI stops. */
+.ms-grid:is(.checks, .flow) > .ms-grid-item {
+  position: relative;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--ms-border);
+  border-radius: var(--ms-radius);
+  background: var(--ms-surface);
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.ms-grid:is(.checks, .flow) strong { display: block; margin-bottom: 0.3rem; font-size: 0.9rem; color: var(--ms-fg-muted); }
+.ms-grid.checks > .ms-grid-item:last-child { border: 2px dashed var(--ms-accent); background: none; }
+.ms-grid.checks > .ms-grid-item:last-child, .ms-grid.checks > .ms-grid-item:last-child strong { color: var(--ms-accent); }
+.ms-grid.flow { gap: 2.75rem; }
+.ms-grid.flow > .ms-grid-item:last-child { border: 2px solid var(--ms-accent); }
+.ms-grid.flow > .ms-grid-item + .ms-grid-item::before {
+  content: "→" / "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  width: 2.75rem;
+  text-align: center;
+  transform: translateY(-50%);
+  color: var(--ms-fg-muted);
+}
+@media (max-width: 60rem) {
+  .ms-grid:is(.checks, .flow) { --ms-cols: 1; gap: 0.75rem; }
+  .ms-grid.flow { gap: 2.25rem; }
+  .ms-grid.flow > .ms-grid-item + .ms-grid-item::before {
+    right: auto;
+    left: 50%;
+    top: auto;
+    bottom: 100%;
+    width: auto;
+    line-height: 2.25rem;
+    transform: translateX(-50%) rotate(90deg);
+  }
+}
+
 /* An example told as a story, in a card. */
 .example > * + * { margin-top: 0.85rem; }
 
