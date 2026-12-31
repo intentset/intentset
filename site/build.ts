@@ -364,8 +364,11 @@ export const FOOTER = {
   company: "A Coral Reef Ventures project",
 };
 
-/** What the card says, for a reader who gets its alternative text instead of the picture. */
-export const CARD_ALT = `${SITE_NAME}: ${FOOTER.statement}`;
+/** What the social card says: Home's headline, without a period (a test holds the two together). */
+export const CARD_STATEMENT = "Every promise your product makes, beside the code that keeps it";
+
+/** The card's words, for a reader who gets its alternative text instead of the picture. */
+export const CARD_ALT = `${SITE_NAME}: ${CARD_STATEMENT}`;
 
 /** The normative documents, each rendered from its single source under /specifications/. */
 export const SPECS: Array<{ slug: string; file: string }> = [

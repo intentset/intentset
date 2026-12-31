@@ -102,7 +102,11 @@ repository-relative.
   reef's `docs/family.md`'s terms and names neither product.
 - **Home stays short** (2026-11-26, the user's decision, after "the home page is massive" at 2,816 words): the
   promise, one example, how it works in three steps, what it is, and one way to try it, under 800 words
-  (`build.test.ts` holds it). No versions, no draft or review status and no family products on a narrative page or the
+  (`build.test.ts` holds it). It is drawn as well as told (2026-12-31, Gary): the hero sets the headline beside the
+  shop's rule and the line of code that keeps it, both held to `examples/shop/` by `content.test.ts`; three tiles say
+  what the tests, the tracker and the product can answer; three more draw the check before the steps explain it. Each
+  is a Markset `columns` or `grid`, styled in `site.css` (`.hero`, `.checks`, `.flow`), so the source reads as plain
+  Markdown. No versions, no draft or review status and no family products on a narrative page or the
   specifications index (2026-11-26): each specification's own page names its ID, revision and the release that
   implements it in its banner, without a status badge. The index's cards are rows, one per document, each titled
   without its version and saying first what the document gives a team.
@@ -118,7 +122,7 @@ repository-relative.
 - **The social card is drawn by hand and committed** (2026-10-07): `pnpm run social-card` writes
   `site/social-card.png` from `site/social-card.ts`, the build copies it, and every page but the 404 names it as
   `og:image` with `twitter:card` at `summary_large_image`. It is drawn rather than generated at build time because
-  CI and the deploy should not need a browser; redraw it when the mark, the tagline or the tokens change.
+  CI and the deploy should not need a browser; redraw it when the mark, Home's headline (`CARD_STATEMENT`, 2026-12-31; the footer keeps the tagline) or the tokens change.
   `site/test/build.test.ts` holds the committed file to the size the pages claim.
 - **The chat panel** (`site/chat/`, SLICE-ASK, 2026-10-09) is plain JavaScript and CSS, copied into the build only
   when `ASK_URL` is set. It builds its own markup (a launcher and a non-modal dialog), so a reader without scripting
