@@ -1,9 +1,10 @@
 # Intentset
 
-**Keep control of what your agents build.** Agents write code faster than anyone can read it. Intentset keeps what
-your product promises, which code delivers each promise and how it is checked, in readable Markdown records in your
-repository that your agents update with every change. People review the product rather than the diff, and steer it
-where it needs to go. [How it works](https://intentset.org/how-it-works/) · [Why now](https://coralreefventures.com/articles/code-outruns-review/)
+**Every promise your product makes, beside the code that keeps it.** Agents write code faster than anyone can read it.
+Intentset keeps what your product promises, which code delivers each promise and how it is checked, in readable
+Markdown records in your repository that your agents update with every change. People review the product rather than
+the diff, and steer it where it needs to go.
+[How it works](https://intentset.org/how-it-works/) · [Why now](https://coralreefventures.com/articles/code-outruns-review/)
 
 Three repositories at one education company have adopted it, each from a different place:
 
