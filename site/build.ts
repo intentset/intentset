@@ -359,7 +359,7 @@ export const CHAT_PAGES: Array<[string, string]> = [["privacy/index.html", "priv
  * the source, the company and the sibling site.
  */
 export const FOOTER = {
-  statement: "Keep control of what your agents build.",
+  statement: "Every promise your product makes, beside the code that keeps it.",
   repository: "Source on GitHub",
   company: "A Coral Reef Ventures project",
 };

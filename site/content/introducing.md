@@ -29,7 +29,7 @@ Intentset
 {.eyebrow}
 For teams shipping with coding agents
 
-## Keep control of what your agents build
+## Every promise your product makes, beside the code that keeps it
 
 {.lead}
 Agents write code faster than anyone can review it. Intentset keeps what your product promises written down beside the code, and checks every change against it.

@@ -184,7 +184,7 @@ test("the bar is the three sections by what a reader came to do", () => {
 test("the footer is the family's: the bar, the slides and About, then one line, then the family's mark", () => {
   // Decided 2026-10-06 for both product sites: a row of links, then one line
   // naming the product, what it is, its source, the company and the sibling.
-  assert.equal(FOOTER.statement, "Keep control of what your agents build.");
+  assert.equal(FOOTER.statement, "Every promise your product makes, beside the code that keeps it.");
   assert.equal(FOOTER.repository, "Source on GitHub");
   assert.equal(FOOTER.company, "A Coral Reef Ventures project");
   assert.equal(SIBLING.url, EXTERNAL.markset);
